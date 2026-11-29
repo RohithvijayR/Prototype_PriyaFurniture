@@ -41,6 +41,16 @@ export const FIRESTORE_SUBCOLLECTIONS = {
   QUOTATION_INTERNAL_NOTES: 'internalNotes',
 } as const;
 
+/**
+ * Backend-only privileged collections managed exclusively by Firebase Cloud Functions
+ * (Admin SDK). Explicitly default-deny in `firestore.rules` for all client SDK calls.
+ */
+export const PRIVILEGED_BACKEND_COLLECTIONS = {
+  STAFF_ACCESS: 'staffAccess',
+  ROLE_AUDIT_LOGS: 'roleAuditLogs',
+  SYSTEM_BOOTSTRAP: 'systemBootstrap',
+} as const;
+
 export type FirestoreCollectionName =
   (typeof FIRESTORE_COLLECTIONS)[keyof typeof FIRESTORE_COLLECTIONS];
 

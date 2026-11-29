@@ -305,7 +305,7 @@
         },
         "role": {
           "type": "string",
-          "enum": ["customer", "partner", "sales", "staff", "admin"],
+          "enum": ["customer", "partner", "sales", "staff", "admin", "owner"],
           "description": "Server/admin-controlled RBAC role. Strictly forced to 'customer' on client create and immutable on client update."
         },
         "accountStatus": {
@@ -799,6 +799,107 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "StaffAccess": {
+      "title": "StaffAccess",
+      "description": "Authoritative backend-only internal ERP staff access record stored in /staffAccess/{userId}. Managed exclusively by trusted Cloud Functions via Firebase Admin SDK; default-deny for all client SDK access.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "email": { "type": "string", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["owner", "admin", "staff", "customer"] },
+        "assignedInternalRole": { "type": "string", "enum": ["owner", "admin", "staff"] },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "claimsVersion": { "type": "integer" },
+        "convertedFromCustomer": { "type": "boolean" },
+        "conversionApprovalReference": { "type": "string", "maxLength": 120 },
+        "provisionedAtIso": { "type": "string", "format": "date-time" },
+        "provisionedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAtIso": { "type": "string", "format": "date-time" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "lastSyncedAtIso": { "type": "string", "format": "date-time" },
+        "lastRevokedAtIso": { "type": "string", "format": "date-time" },
+        "lastSuspendedAtIso": { "type": "string", "format": "date-time" },
+        "lastReason": { "type": "string", "maxLength": 500 }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "accountStatus",
+        "claimsVersion",
+        "convertedFromCustomer",
+        "provisionedAtIso",
+        "provisionedByUid",
+        "updatedAtIso",
+        "updatedByUid",
+        "lastSyncedAtIso",
+        "lastReason"
+      ]
+    },
+    "RoleAuditLog": {
+      "title": "RoleAuditLog",
+      "description": "Immutable append-only backend audit record for privileged staff access operations in /roleAuditLogs/{auditId}. Strictly Admin SDK only; default-deny for all client SDK access.",
+      "type": "object",
+      "properties": {
+        "auditId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "provision_staff",
+            "assign_role",
+            "revoke_access",
+            "suspend_account",
+            "reactivate_account",
+            "list_staff_access",
+            "list_role_audit_logs",
+            "bootstrap_owner"
+          ]
+        },
+        "outcome": { "type": "string", "enum": ["succeeded", "denied", "failed"] },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorRole": { "type": "string", "enum": ["owner", "admin", "staff", "customer"] },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "previousRole": { "type": "string", "enum": ["owner", "admin", "staff", "customer"] },
+        "newRole": { "type": "string", "enum": ["owner", "admin", "staff", "customer"] },
+        "previousAccountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "newAccountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "timestampIso": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string", "maxLength": 500 },
+        "errorCode": { "type": "string", "maxLength": 80 }
+      },
+      "required": [
+        "auditId",
+        "operation",
+        "outcome",
+        "timestampIso",
+        "reason"
+      ]
+    },
+    "SystemBootstrap": {
+      "title": "SystemBootstrap",
+      "description": "Single-use atomic owner bootstrap lock document at /systemBootstrap/owner_bootstrap preventing replay of initial owner provisioning. Strictly Admin SDK only; default-deny for all clients.",
+      "type": "object",
+      "properties": {
+        "lockId": { "type": "string", "enum": ["owner_bootstrap"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerEmail": { "type": "string", "maxLength": 254 },
+        "bootstrappedAtIso": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string", "maxLength": 500 },
+        "claimsVersion": { "type": "integer" },
+        "auditId": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "lockId",
+        "ownerUid",
+        "ownerEmail",
+        "bootstrappedAtIso",
+        "reason",
+        "claimsVersion",
+        "auditId"
+      ]
     }
   },
   "firestore": {
@@ -843,6 +944,24 @@
         "$ref": "#/entities/QuoteRequest"
       },
       "description": "Retired legacy Phase 2.1 public quotation intake collection. Locked as default-deny in Phase 2.4 while preserving any historical records intact."
+    },
+    "/staffAccess/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StaffAccess"
+      },
+      "description": "Backend-only internal ERP staff access & role assignment registry managed exclusively via Cloud Functions Admin SDK. Strictly default-deny for all client SDK calls."
+    },
+    "/roleAuditLogs/{auditId}": {
+      "schema": {
+        "$ref": "#/entities/RoleAuditLog"
+      },
+      "description": "Immutable backend-only audit trail for privileged staff access operations. Strictly default-deny for all client SDK calls."
+    },
+    "/systemBootstrap/{docId}": {
+      "schema": {
+        "$ref": "#/entities/SystemBootstrap"
+      },
+      "description": "Single-use owner bootstrap lock document preventing replay of initial owner provisioning. Strictly default-deny for all client SDK calls."
     }
   }
 }

@@ -53,6 +53,23 @@ service cloud.firestore {
     }
 
     // =========================================================================
+    // Phase 2.5.3 Backend-Only Staff Access, Audit Logs & Bootstrap Lock
+    // =========================================================================
+    // Strictly Admin SDK / Cloud Functions only. Zero client SDK read or write
+    // access under any circumstance (including authenticated owners/admins).
+    match /staffAccess/{userId} {
+      allow read, write: if false;
+    }
+
+    match /roleAuditLogs/{auditId} {
+      allow read, write: if false;
+    }
+
+    match /systemBootstrap/{docId} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
     // Phase 2.3 User Account Profiles (`/users/{userId}`)
     // =========================================================================
     // - Owner-only get, create, and allowlisted profile update.
@@ -141,7 +158,7 @@ service cloud.firestore {
         && data.role is string
         && data.role.size() >= 1
         && data.role.size() <= 24
-        && data.role in ['customer', 'partner', 'sales', 'staff', 'admin']
+        && data.role in ['customer', 'partner', 'sales', 'staff', 'admin', 'owner']
         && data.accountStatus is string
         && data.accountStatus.size() >= 1
         && data.accountStatus.size() <= 32

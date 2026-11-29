@@ -40,3 +40,5 @@
 8. **Payload & Snapshot Abuse**: `requestedProducts` empty or > 10 items, invalid `categoryId`, `quantity <= 0` or `> 10000`, oversized `additionalRequirements > 2000`, malformed email/phone, or poisoned document ID (`../bad`).
 9. **Retired Legacy `/quoteRequests/{quoteId}`**: All `get`, `list`, `create`, `update`, and `delete` operations rejected.
 10. **User Profile & Locked ERP Collections**: All Phase 2.3 `/users/{userId}` privilege escalation, cross-user PII, list, and delete attacks, plus all reads/writes on `/products`, `/categories`, `/settings`, and `/admins` remain denied.
+11. **Phase 2.5.3 Backend-Only Staff Access, Audit Logs & Owner Bootstrap Lock**: All client SDK `get`, `list`, `create`, `update`, and `delete` operations on `/staffAccess/{userId}`, `/roleAuditLogs/{auditId}`, and `/systemBootstrap/{docId}` MUST return `PERMISSION_DENIED` (Admin SDK / Cloud Functions only). Client creation of `/users/{userId}` with `role: 'owner'` MUST remain denied (`incoming().role == 'customer'`).
+

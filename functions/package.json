@@ -1,0 +1,28 @@
+{
+  "name": "priya-furniture-erp-functions",
+  "version": "1.0.0",
+  "description": "Priya Furniture ERP trusted backend Cloud Functions for staff access management, role provisioning, custom claims sync, and immutable audit logging.",
+  "private": true,
+  "engines": {
+    "node": "22"
+  },
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc",
+    "lint": "tsc --noEmit",
+    "clean": "rm -rf lib",
+    "test": "tsx tests/staffAccess.test.ts",
+    "test:auth-emulator": "firebase emulators:exec --only auth --project demo-priya-furniture \"tsx tests/authEmulator.test.ts\"",
+    "test:emulator": "npm run build && firebase emulators:exec --only auth,firestore,functions --project demo-priya-furniture \"tsx tests/emulator.integration.test.ts\"",
+    "bootstrap:owner": "tsx scripts/bootstrapOwner.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^6.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3"
+  }
+}

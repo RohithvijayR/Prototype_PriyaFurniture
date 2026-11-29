@@ -7,12 +7,28 @@ import {
   getFirestore,
   initializeFirestore,
 } from 'firebase/firestore';
+import {
+  connectFunctionsEmulator,
+  getFunctions,
+  type Functions,
+} from 'firebase/functions';
 import { resolvedFirebaseConfig } from './config';
+
+const DEFAULT_FUNCTIONS_REGION = 'asia-south1';
 
 let cachedApp: FirebaseApp | null = null;
 let cachedDb: Firestore | null = null;
 let cachedAuth: Auth | null = null;
+let cachedFunctions: Functions | null = null;
 let connectionTested = false;
+
+export function getConfiguredFunctionsRegion(): string {
+  const configured =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? String(import.meta.env.VITE_FIREBASE_FUNCTIONS_REGION ?? '').trim()
+      : '';
+  return configured || DEFAULT_FUNCTIONS_REGION;
+}
 
 export function getFirebaseApp(): FirebaseApp | null {
   if (!resolvedFirebaseConfig.isConfigured || !resolvedFirebaseConfig.config) {
@@ -60,6 +76,28 @@ export function getFirebaseAuth(): Auth | null {
   }
 
   return cachedAuth;
+}
+
+export function getFirebaseFunctions(): Functions | null {
+  const app = getFirebaseApp();
+  if (!app) {
+    return null;
+  }
+
+  if (!cachedFunctions) {
+    cachedFunctions = getFunctions(app, getConfiguredFunctionsRegion());
+    const useEmulators =
+      typeof import.meta !== 'undefined' &&
+      import.meta.env &&
+      String(import.meta.env.VITE_USE_FIREBASE_EMULATORS ?? '').toLowerCase() === 'true';
+    if (useEmulators) {
+      const rawPort = Number(import.meta.env.VITE_FIREBASE_FUNCTIONS_EMULATOR_PORT ?? 5001);
+      const port = Number.isInteger(rawPort) && rawPort > 0 && rawPort <= 65535 ? rawPort : 5001;
+      connectFunctionsEmulator(cachedFunctions, '127.0.0.1', port);
+    }
+  }
+
+  return cachedFunctions;
 }
 
 export function isFirebaseReady(): boolean {

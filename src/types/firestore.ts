@@ -180,7 +180,7 @@ export type ClientSelectableAccountType = 'individual' | 'business';
  * to `'customer'` by Firestore Security Rules, and `role` / `accountStatus` are
  * immutable to client updates. Privileged roles are managed solely server-side.
  */
-export type UserRole = 'customer' | 'partner' | 'sales' | 'staff' | 'admin';
+export type UserRole = 'customer' | 'partner' | 'sales' | 'staff' | 'admin' | 'owner';
 
 export type UserAccountStatus = 'active' | 'pending_verification' | 'suspended' | 'inactive';
 

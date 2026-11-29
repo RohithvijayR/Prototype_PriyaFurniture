@@ -1,0 +1,75 @@
+export {
+  ERP_ROLES,
+  INTERNAL_ERP_ROLES,
+  ROLE_METADATA,
+  getRoleLabel,
+  isErpRole,
+  isInternalErpRole,
+  type ErpRole,
+  type ErpRoleMetadata,
+  type InternalErpRole,
+} from './roles';
+
+export {
+  ERP_PERMISSIONS,
+  ERP_PERMISSIONS_BY_DOMAIN,
+  ROLE_PERMISSIONS,
+  getPermissionsForRole,
+  isErpPermission,
+  type ErpPermission,
+} from './permissions';
+
+export {
+  fetchVerifiedUserClaims,
+  parseVerifiedCustomClaims,
+  type ClaimsResolutionStatus,
+  type ErpCustomClaimsPayload,
+  type ParsedClaimsResult,
+} from './claims';
+
+export {
+  UNAUTHENTICATED_SUBJECT,
+  canAccessAdminModule,
+  evaluateAdminWorkspaceAccess,
+  hasAllPermissions,
+  hasAnyPermission,
+  hasAnyRole,
+  hasPermission,
+  hasRole,
+  isAdmin,
+  isAdminOrOwner,
+  isClaimsVerified,
+  isInternalErpUser,
+  isOwner,
+  isStaff,
+  type AdminWorkspaceAccessDecision,
+  type AdminWorkspaceDenialReason,
+  type AuthorizedSubject,
+} from './authorization';
+
+export {
+  StaffAccessBackendError,
+  TRUSTED_ROLE_BACKEND_STATUS,
+  TrustedBackendUnavailableError,
+  trustedRoleAssignmentService,
+  type AssignRoleRequest,
+  type AssignStaffRoleRequest,
+  type AssignableStaffRole,
+  type CustomerConversionApproval,
+  type ManagedAccountStatus,
+  type ProvisionStaffAccessRequest,
+  type RevokeRoleRequest,
+  type RevokeStaffAccessRequest,
+  type RoleAssignmentAuditRecord,
+  type RoleAuditLogEntry,
+  type RoleAuditLogListResult,
+  type SetStaffAccountStatusRequest,
+  type StaffAccessBackendErrorCode,
+  type StaffAccessListResult,
+  type StaffAccessMutationResult,
+  type StaffAccessSummary,
+  type TrustedRoleAssignmentAction,
+  type TrustedRoleAssignmentResult,
+  type TrustedRoleAssignmentService,
+  type UpdatePermissionsRequest,
+} from './roleAssignmentContract';

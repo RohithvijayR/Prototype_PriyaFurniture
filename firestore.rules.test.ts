@@ -320,12 +320,16 @@ async function runTests() {
 
   try {
     // Locked ERP collections + retired legacy quoteRequests + unauthenticated users
+    // + Phase 2.5.3 backend-only staffAccess, roleAuditLogs & systemBootstrap
     const lockedCollections = [
       FIRESTORE_COLLECTIONS.PRODUCTS,
       FIRESTORE_COLLECTIONS.CATEGORIES,
       FIRESTORE_COLLECTIONS.USERS,
       FIRESTORE_COLLECTIONS.SETTINGS,
       'quoteRequests',
+      'staffAccess',
+      'roleAuditLogs',
+      'systemBootstrap',
     ];
 
     for (const colName of lockedCollections) {
