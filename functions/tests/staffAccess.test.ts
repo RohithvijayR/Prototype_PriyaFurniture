@@ -36,7 +36,11 @@ import type {
   UserProfileMirrorUpdate,
   UserProfileSnapshot,
 } from '../src/services/ports';
-import { StaffAccessService } from '../src/services/staffAccessService';
+import {
+  StaffAccessService,
+  UnverifiedAuditRateLimiter,
+  type SecurityAuditSuppressionEvent,
+} from '../src/services/staffAccessService';
 import type { CallableAuthContext } from '../src/services/authVerifier';
 import { executeInitialOwnerBootstrap } from '../scripts/bootstrapOwner';
 import type {
@@ -843,6 +847,261 @@ async function runTests(): Promise<void> {
     assert.equal(freshHarness.auditLogs.length, 2);
     assert.equal(freshHarness.auditLogs[0].errorCode, 'TARGET_NOT_FOUND');
     assert.equal(freshHarness.auditLogs[1].errorCode, 'TARGET_DISABLED');
+  });
+
+  console.log('\n=== 8. SEC-01 Audit Log Flooding Prevention & Observability Tests ===');
+
+  await run('SEC-01: Unauthenticated calls across all 6 operations write zero persistent audit logs and emit structured warnings', async () => {
+    const secHarness = new InMemoryBackendHarness();
+    const secPorts = secHarness.createPorts();
+    const suppressedEvents: SecurityAuditSuppressionEvent[] = [];
+    const secService = new StaffAccessService({
+      authPort: secPorts.authPort,
+      store: secPorts.store,
+      now: secHarness.nextNow,
+      securityLogger: (event) => suppressedEvents.push(event),
+    });
+
+    const hostileReason = `UNAUTH_FLOOD_${'X'.repeat(480)}`;
+    const hostileTargetUid = 'uid_victim_probe_12345';
+
+    // Exercise all 6 callables and repeated burst attempts without auth
+    for (let i = 0; i < 4; i++) {
+      await expectErrorCode('unauth provisionStaffAccess', 'UNAUTHENTICATED', () =>
+        secService.provisionStaffAccess(null, {
+          targetUid: hostileTargetUid,
+          role: 'admin',
+          reason: hostileReason,
+        })
+      );
+      await expectErrorCode('unauth assignStaffRole', 'UNAUTHENTICATED', () =>
+        secService.assignStaffRole(undefined, {
+          targetUid: hostileTargetUid,
+          role: 'admin',
+          reason: hostileReason,
+        })
+      );
+      await expectErrorCode('unauth revokeStaffAccess', 'UNAUTHENTICATED', () =>
+        secService.revokeStaffAccess({ uid: '', token: {} }, {
+          targetUid: hostileTargetUid,
+          reason: hostileReason,
+        })
+      );
+      await expectErrorCode('unauth setStaffAccountStatus', 'UNAUTHENTICATED', () =>
+        secService.setStaffAccountStatus(null, {
+          targetUid: hostileTargetUid,
+          accountStatus: 'suspended',
+          reason: hostileReason,
+        })
+      );
+      await expectErrorCode('unauth listStaffAccess', 'UNAUTHENTICATED', () =>
+        secService.listStaffAccess(null, {})
+      );
+      await expectErrorCode('unauth listRoleAuditLogs', 'UNAUTHENTICATED', () =>
+        secService.listRoleAuditLogs(null, { targetUid: hostileTargetUid })
+      );
+    }
+
+    assert.equal(
+      secHarness.auditLogs.length,
+      0,
+      `Unauthenticated calls must produce 0 persistent audit logs, got ${secHarness.auditLogs.length}`
+    );
+    assert.equal(suppressedEvents.length, 24, 'Expected 24 structured suppression warnings');
+    for (const evt of suppressedEvents) {
+      assert.equal(evt.event, 'staff_access_failure_audit_suppressed');
+      assert.equal(evt.suppressionReason, 'unauthenticated_caller');
+      assert.equal(evt.errorCode, 'UNAUTHENTICATED');
+      assert.equal(evt.outcome, 'denied');
+      assert.equal(evt.actorUid, null);
+      assert.equal(evt.actorRoleHint, null);
+      assert.equal(JSON.stringify(evt).includes(hostileReason), false);
+      assert.equal(JSON.stringify(evt).includes(hostileTargetUid), false);
+    }
+  });
+
+  await run('SEC-01: Unverified authenticated callers are rate-limited, payload-sanitized, and overflow to structured logs', async () => {
+    const secHarness = new InMemoryBackendHarness();
+    secHarness.seedAuthUser({
+      uid: 'uid_self_reg_customer_1',
+      email: 'flood1@example.com',
+      customClaims: { role: 'customer', status: 'active' },
+    });
+    secHarness.seedAuthUser({
+      uid: 'uid_self_reg_customer_2',
+      email: 'flood2@example.com',
+      customClaims: {},
+    });
+    secHarness.seedAuthUser({
+      uid: 'uid_self_reg_customer_3',
+      email: 'flood3@example.com',
+      customClaims: { role: 'customer', status: 'active' },
+    });
+
+    let currentMs = Date.parse('2026-06-01T12:00:00.000Z');
+    const clock = () => {
+      currentMs += 100;
+      return new Date(currentMs);
+    };
+
+    const suppressedEvents: SecurityAuditSuppressionEvent[] = [];
+    const limiter = new UnverifiedAuditRateLimiter({
+      maxEntriesPerActorPerWindow: 2,
+      maxGlobalEntriesPerWindow: 4,
+      windowMs: 60_000,
+    });
+
+    const secPorts = secHarness.createPorts();
+    const secService = new StaffAccessService({
+      authPort: secPorts.authPort,
+      store: secPorts.store,
+      now: clock,
+      securityLogger: (event) => suppressedEvents.push(event),
+      unverifiedAuditRateLimiter: limiter,
+    });
+
+    const customer1Ctx = secHarness.makeAuthContext('uid_self_reg_customer_1');
+    const customer2Ctx = secHarness.makeAuthContext('uid_self_reg_customer_2');
+    const customer3Ctx = secHarness.makeAuthContext('uid_self_reg_customer_3');
+
+    // Customer 1 fires 5 unauthorized attempts within window -> only 2 persisted, 3 suppressed
+    for (let i = 0; i < 5; i++) {
+      await expectErrorCode('customer1 unauthorized attempt', 'PERMISSION_DENIED', () =>
+        secService.provisionStaffAccess(customer1Ctx, {
+          targetUid: 'uid_attacker_fake_target',
+          role: 'admin',
+          reason: `ATTACKER_INJECTED_PAYLOAD_${i}`,
+        })
+      );
+    }
+
+    assert.equal(secHarness.auditLogs.length, 2, 'Per-UID cap should allow only 2 persisted logs');
+    assert.equal(suppressedEvents.length, 3, 'Remaining 3 attempts should emit suppression warnings');
+    for (const record of secHarness.auditLogs) {
+      assert.equal(record.actorUid, 'uid_self_reg_customer_1');
+      assert.equal(record.outcome, 'denied');
+      assert.equal(record.errorCode, 'PERMISSION_DENIED');
+      assert.equal(record.targetUid, null, 'Unverified failure must not persist untrusted targetUid');
+      assert.equal(record.reason, 'Rejected prior to actor verification');
+      assert.equal(record.metadata.actorVerified, false);
+    }
+    for (const evt of suppressedEvents) {
+      assert.equal(evt.suppressionReason, 'unverified_actor_rate_limited');
+      assert.equal(evt.actorUid, 'uid_self_reg_customer_1');
+    }
+
+    // Customer 2 (no claims -> INVALID_CLAIMS) fires 2 attempts -> reaches global cap (4 total)
+    for (let i = 0; i < 2; i++) {
+      await expectErrorCode('customer2 missing claims', 'INVALID_CLAIMS', () =>
+        secService.listStaffAccess(customer2Ctx, {})
+      );
+    }
+    assert.equal(secHarness.auditLogs.length, 4);
+
+    // Customer 3 fires 2 attempts -> blocked by global Sybil cap (4/min)
+    for (let i = 0; i < 2; i++) {
+      await expectErrorCode('customer3 blocked by global cap', 'PERMISSION_DENIED', () =>
+        secService.listRoleAuditLogs(customer3Ctx, {})
+      );
+    }
+    assert.equal(secHarness.auditLogs.length, 4, 'Global cap must bound multi-account unverified floods');
+    assert.equal(suppressedEvents.length, 5);
+
+    // Advance past 60s window -> budget resets for legitimate new audit capture
+    currentMs += 61_000;
+    await expectErrorCode('customer3 logged after window expiry', 'PERMISSION_DENIED', () =>
+      secService.listStaffAccess(customer3Ctx, {})
+    );
+    assert.equal(secHarness.auditLogs.length, 5);
+  });
+
+  await run('SEC-01: Verified internal actors still persist permission-denied, operational failures, and successful mutations', async () => {
+    const secHarness = new InMemoryBackendHarness();
+    secHarness.seedAuthUser({ uid: 'uid_owner_sec', email: 'owner@priya.test' });
+    secHarness.seedAuthUser({ uid: 'uid_admin_sec', email: 'admin@priya.test' });
+    secHarness.seedAuthUser({ uid: 'uid_staff_sec', email: 'staff@priya.test' });
+
+    const secPorts = secHarness.createPorts();
+    await executeInitialOwnerBootstrap(
+      { targetUid: 'uid_owner_sec', reason: 'Bootstrap for SEC-01 verification', confirmed: true },
+      { authPort: secPorts.authPort, store: secPorts.store, now: secHarness.nextNow }
+    );
+
+    const suppressedEvents: SecurityAuditSuppressionEvent[] = [];
+    const secService = new StaffAccessService({
+      authPort: secPorts.authPort,
+      store: secPorts.store,
+      now: secHarness.nextNow,
+      securityLogger: (event) => suppressedEvents.push(event),
+    });
+
+    const ownerCtx = secHarness.makeAuthContext('uid_owner_sec');
+
+    // 1. Successful mutations still produce atomic succeeded audit records
+    const provAdmin = await secService.provisionStaffAccess(ownerCtx, {
+      targetUid: 'uid_admin_sec',
+      role: 'admin',
+      reason: 'Provision admin for SEC-01 test',
+    });
+    assert.ok(provAdmin.auditId);
+    const provStaff = await secService.provisionStaffAccess(ownerCtx, {
+      targetUid: 'uid_staff_sec',
+      role: 'staff',
+      reason: 'Provision staff for SEC-01 test',
+    });
+    assert.ok(provStaff.auditId);
+
+    const adminCtx = secHarness.makeAuthContext('uid_admin_sec');
+    const staffCtx = secHarness.makeAuthContext('uid_staff_sec');
+
+    // 2. Verified internal actor permission-denied attempts (even > 3) are NEVER suppressed
+    const beforeDeniedCount = secHarness.auditLogs.length;
+    for (let i = 0; i < 5; i++) {
+      await expectErrorCode('admin cannot list audit logs', 'PERMISSION_DENIED', () =>
+        secService.listRoleAuditLogs(adminCtx, {})
+      );
+    }
+    await expectErrorCode('staff cannot list staff access', 'PERMISSION_DENIED', () =>
+      secService.listStaffAccess(staffCtx, {})
+    );
+    const addedDenied = secHarness.auditLogs.slice(beforeDeniedCount);
+    assert.equal(addedDenied.length, 6, 'All verified internal actor denials must be persisted');
+    assert.equal(addedDenied.every((r) => r.outcome === 'denied' && r.errorCode === 'PERMISSION_DENIED'), true);
+
+    // 3. Authenticated operational & validation failures are still persisted
+    const beforeFailedCount = secHarness.auditLogs.length;
+    await expectErrorCode('owner invalid argument', 'INVALID_ARGUMENT', () =>
+      secService.provisionStaffAccess(ownerCtx, { targetUid: '../bad', role: 'staff', reason: 'Bad UID' })
+    );
+    await expectErrorCode('owner target not found', 'TARGET_NOT_FOUND', () =>
+      secService.provisionStaffAccess(ownerCtx, {
+        targetUid: 'uid_nonexistent_sec',
+        role: 'staff',
+        reason: 'Missing target user',
+      })
+    );
+    secHarness.failNextAtomicCommit = true;
+    await assert.rejects(
+      () =>
+        secService.assignStaffRole(ownerCtx, {
+          targetUid: 'uid_staff_sec',
+          role: 'admin',
+          reason: 'Simulated commit failure test',
+        }),
+      /Simulated Firestore transaction failure/
+    );
+
+    const addedFailed = secHarness.auditLogs.slice(beforeFailedCount);
+    assert.equal(addedFailed.length, 3, 'All verified internal operational/validation failures must be persisted');
+    assert.equal(addedFailed[0].outcome, 'failed');
+    assert.equal(addedFailed[0].errorCode, 'INVALID_ARGUMENT');
+    assert.equal(addedFailed[1].outcome, 'failed');
+    assert.equal(addedFailed[1].errorCode, 'TARGET_NOT_FOUND');
+    assert.equal(addedFailed[2].outcome, 'failed');
+    assert.equal(addedFailed[2].metadata.atomicStoreCommitFailed, true);
+
+    // Zero suppressed events should have been emitted for verified internal actors
+    assert.equal(suppressedEvents.length, 0);
   });
 
   console.log(`\nALL ${passed} PHASE 2.5.3.1 BACKEND AUTHORIZATION, PROVISIONING & AUDIT TESTS PASSED!`);

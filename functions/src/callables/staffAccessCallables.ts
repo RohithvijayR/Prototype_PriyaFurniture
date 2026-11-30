@@ -1,3 +1,4 @@
+import * as logger from 'firebase-functions/logger';
 import { onCall, type CallableRequest } from 'firebase-functions/v2/https';
 import {
   getAdminAuth,
@@ -9,8 +10,18 @@ import {
   createFirebaseAuthAdminPort,
   createFirestoreStaffAccessStorePort,
 } from '../services/ports';
-import { StaffAccessService } from '../services/staffAccessService';
+import {
+  StaffAccessService,
+  UnverifiedAuditRateLimiter,
+  type SecurityAuditSuppressionEvent,
+} from '../services/staffAccessService';
 import { toHttpsError } from '../utils/errors';
+
+const runtimeUnverifiedAuditLimiter = new UnverifiedAuditRateLimiter();
+
+function runtimeSecurityLogger(event: SecurityAuditSuppressionEvent): void {
+  logger.warn(event.event, event);
+}
 
 function extractAuthContext(request: CallableRequest<unknown>): CallableAuthContext | null {
   if (!request.auth) {
@@ -25,7 +36,12 @@ function extractAuthContext(request: CallableRequest<unknown>): CallableAuthCont
 function createRuntimeService(): StaffAccessService {
   const authPort = createFirebaseAuthAdminPort(getAdminAuth());
   const store = createFirestoreStaffAccessStorePort(getAdminFirestore());
-  return new StaffAccessService({ authPort, store });
+  return new StaffAccessService({
+    authPort,
+    store,
+    securityLogger: runtimeSecurityLogger,
+    unverifiedAuditRateLimiter: runtimeUnverifiedAuditLimiter,
+  });
 }
 
 const CALLABLE_OPTIONS = {

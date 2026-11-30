@@ -312,7 +312,9 @@ async function runFullEmulatorIntegration(): Promise<void> {
 
     const ownerToken = await signInEmulatorRest('owner.emu@priyafurniture.test', TEST_PASSWORD);
 
-    await step('Unauthenticated callable invocations are rejected with UNAUTHENTICATED', async () => {
+    await step('Unauthenticated callable invocations are rejected with UNAUTHENTICATED without persisting audit logs', async () => {
+      const beforeAuditSnap = await adminDb.collection('roleAuditLogs').get();
+
       const listRes = await callCloudFunction('listStaffAccess', {}, null);
       assert.equal(listRes.error?.status, 'UNAUTHENTICATED');
 
@@ -322,6 +324,13 @@ async function runFullEmulatorIntegration(): Promise<void> {
         null
       );
       assert.equal(provRes.error?.status, 'UNAUTHENTICATED');
+
+      const afterAuditSnap = await adminDb.collection('roleAuditLogs').get();
+      assert.equal(
+        afterAuditSnap.size,
+        beforeAuditSnap.size,
+        'Unauthenticated callable rejections must not write to /roleAuditLogs'
+      );
     });
 
     await step('Owner provisions admin and staff over real Functions v2 callables with claims merge', async () => {

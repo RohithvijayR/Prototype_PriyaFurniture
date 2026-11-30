@@ -44,10 +44,106 @@ import {
 } from './authorizationGuard';
 import type { AuthAdminPort, StaffAccessStorePort } from './ports';
 
+export interface SecurityAuditSuppressionEvent {
+  event: 'staff_access_failure_audit_suppressed';
+  operation: StaffAccessOperation;
+  outcome: 'denied' | 'failed';
+  suppressionReason: 'unauthenticated_caller' | 'unverified_actor_rate_limited';
+  errorCode: string;
+  actorUid: string | null;
+  actorRoleHint: ErpRole | null;
+  timestampIso: string;
+}
+
+export type SecurityAuditLogger = (event: SecurityAuditSuppressionEvent) => void;
+
+export interface UnverifiedAuditRateLimitOptions {
+  maxEntriesPerActorPerWindow?: number;
+  maxGlobalEntriesPerWindow?: number;
+  windowMs?: number;
+  maxTrackedActors?: number;
+}
+
+const DEFAULT_UNVERIFIED_MAX_PER_ACTOR = 3;
+const DEFAULT_UNVERIFIED_MAX_GLOBAL = 30;
+const DEFAULT_UNVERIFIED_WINDOW_MS = 60_000;
+const DEFAULT_UNVERIFIED_MAX_TRACKED_ACTORS = 500;
+
+/**
+ * Bounded in-memory sliding-window limiter used exclusively to cap persistent
+ * Firestore `/roleAuditLogs` writes from authenticated callers who fail
+ * internal-actor verification (e.g., self-registered customers or accounts
+ * with invalid claims). Verified internal actors are never throttled.
+ */
+export class UnverifiedAuditRateLimiter {
+  private readonly maxEntriesPerActorPerWindow: number;
+  private readonly maxGlobalEntriesPerWindow: number;
+  private readonly windowMs: number;
+  private readonly maxTrackedActors: number;
+  private readonly actorTimestamps = new Map<string, number[]>();
+  private globalTimestamps: number[] = [];
+
+  constructor(options: UnverifiedAuditRateLimitOptions = {}) {
+    this.maxEntriesPerActorPerWindow =
+      options.maxEntriesPerActorPerWindow ?? DEFAULT_UNVERIFIED_MAX_PER_ACTOR;
+    this.maxGlobalEntriesPerWindow =
+      options.maxGlobalEntriesPerWindow ?? DEFAULT_UNVERIFIED_MAX_GLOBAL;
+    this.windowMs = options.windowMs ?? DEFAULT_UNVERIFIED_WINDOW_MS;
+    this.maxTrackedActors =
+      options.maxTrackedActors ?? DEFAULT_UNVERIFIED_MAX_TRACKED_ACTORS;
+  }
+
+  allow(actorUid: string, now: Date): boolean {
+    const nowMs = now.getTime();
+    const cutoffMs = nowMs - this.windowMs;
+
+    this.globalTimestamps = this.globalTimestamps.filter((ts) => ts > cutoffMs);
+    if (this.globalTimestamps.length >= this.maxGlobalEntriesPerWindow) {
+      return false;
+    }
+
+    const existing = this.actorTimestamps.get(actorUid);
+    const activeForActor = existing ? existing.filter((ts) => ts > cutoffMs) : [];
+
+    if (activeForActor.length >= this.maxEntriesPerActorPerWindow) {
+      this.actorTimestamps.set(actorUid, activeForActor);
+      return false;
+    }
+
+    if (!existing && this.actorTimestamps.size >= this.maxTrackedActors) {
+      this.pruneExpiredActors(cutoffMs);
+      if (this.actorTimestamps.size >= this.maxTrackedActors) {
+        const oldestKey = this.actorTimestamps.keys().next().value;
+        if (oldestKey !== undefined) {
+          this.actorTimestamps.delete(oldestKey);
+        }
+      }
+    }
+
+    activeForActor.push(nowMs);
+    this.actorTimestamps.set(actorUid, activeForActor);
+    this.globalTimestamps.push(nowMs);
+    return true;
+  }
+
+  private pruneExpiredActors(cutoffMs: number): void {
+    for (const [uid, timestamps] of this.actorTimestamps.entries()) {
+      const remaining = timestamps.filter((ts) => ts > cutoffMs);
+      if (remaining.length === 0) {
+        this.actorTimestamps.delete(uid);
+      } else {
+        this.actorTimestamps.set(uid, remaining);
+      }
+    }
+  }
+}
+
 export interface StaffAccessServiceDeps {
   authPort: AuthAdminPort;
   store: StaffAccessStorePort;
   now?: () => Date;
+  securityLogger?: SecurityAuditLogger;
+  unverifiedAuditRateLimiter?: UnverifiedAuditRateLimiter;
 }
 
 function extractRawTargetUid(raw: unknown): string | null {
@@ -78,13 +174,36 @@ function extractActorRoleHint(authContext: CallableAuthContext | null | undefine
   return null;
 }
 
+function extractAuthUid(authContext: CallableAuthContext | null | undefined): string | null {
+  if (typeof authContext?.uid === 'string' && authContext.uid.trim().length > 0) {
+    return authContext.uid.trim();
+  }
+  return null;
+}
+
 export class StaffAccessService {
   private readonly auditLogger: AuditLogger;
   private readonly now: () => Date;
+  private readonly securityLogger?: SecurityAuditLogger;
+  private readonly unverifiedAuditRateLimiter: UnverifiedAuditRateLimiter;
 
   constructor(private readonly deps: StaffAccessServiceDeps) {
     this.auditLogger = new AuditLogger(deps.store);
     this.now = deps.now ?? (() => new Date());
+    this.securityLogger = deps.securityLogger;
+    this.unverifiedAuditRateLimiter =
+      deps.unverifiedAuditRateLimiter ?? new UnverifiedAuditRateLimiter();
+  }
+
+  private emitSuppressedAuditLog(event: SecurityAuditSuppressionEvent): void {
+    if (!this.securityLogger) {
+      return;
+    }
+    try {
+      this.securityLogger(event);
+    } catch {
+      // Never allow operational logging failures to mask the primary security error.
+    }
   }
 
   private async rollbackAuthClaimsBestEffort(
@@ -114,26 +233,89 @@ export class StaffAccessService {
       metadata?: Record<string, unknown>;
     }
   ): Promise<void> {
+    const now = this.now();
     const isDenied =
       error instanceof StaffAccessError &&
       (error.httpsCode === 'permission-denied' || error.httpsCode === 'unauthenticated');
+    const outcome = isDenied ? 'denied' : 'failed';
+    const errorCode = error instanceof StaffAccessError ? error.code : 'INTERNAL_ERROR';
+    const actorUid = context.actor?.uid ?? extractAuthUid(context.authContext);
+    const actorRoleHint = context.actor?.role ?? extractActorRoleHint(context.authContext);
 
+    // SEC-01: Never persist Firestore audit log documents for unauthenticated callers.
+    // Route to structured operational logging to preserve security visibility without write amplification.
+    if (!context.actor && (!actorUid || errorCode === 'UNAUTHENTICATED')) {
+      this.emitSuppressedAuditLog({
+        event: 'staff_access_failure_audit_suppressed',
+        operation,
+        outcome,
+        suppressionReason: 'unauthenticated_caller',
+        errorCode,
+        actorUid: null,
+        actorRoleHint: null,
+        timestampIso: now.toISOString(),
+      });
+      return;
+    }
+
+    // SEC-01: For authenticated callers who failed internal-actor verification (e.g., self-registered
+    // customers, invalid claims, or inactive/revoked accounts), enforce a bounded rate cap on
+    // persistent Firestore writes and never persist raw unvalidated request payload strings.
+    if (!context.actor && actorUid) {
+      if (!this.unverifiedAuditRateLimiter.allow(actorUid, now)) {
+        this.emitSuppressedAuditLog({
+          event: 'staff_access_failure_audit_suppressed',
+          operation,
+          outcome,
+          suppressionReason: 'unverified_actor_rate_limited',
+          errorCode,
+          actorUid,
+          actorRoleHint,
+          timestampIso: now.toISOString(),
+        });
+        return;
+      }
+
+      await this.auditLogger.recordFailureSafe(
+        {
+          operation,
+          outcome,
+          actorUid,
+          actorRole: actorRoleHint,
+          targetUid: null,
+          previousRole: null,
+          newRole: null,
+          previousAccountStatus: null,
+          newAccountStatus: null,
+          reason: 'Rejected prior to actor verification',
+          errorCode,
+          metadata: {
+            ...(context.metadata ?? {}),
+            actorVerified: false,
+          },
+        },
+        now
+      );
+      return;
+    }
+
+    // Verified internal actor (owner/admin/staff): preserve full persistent governance audit trail.
     await this.auditLogger.recordFailureSafe(
       {
         operation,
-        outcome: isDenied ? 'denied' : 'failed',
-        actorUid: context.actor?.uid ?? context.authContext?.uid ?? null,
-        actorRole: context.actor?.role ?? extractActorRoleHint(context.authContext),
+        outcome,
+        actorUid,
+        actorRole: actorRoleHint,
         targetUid: context.targetUid,
         previousRole: context.previousRole ?? null,
         newRole: context.newRole ?? null,
         previousAccountStatus: context.previousAccountStatus ?? null,
         newAccountStatus: context.newAccountStatus ?? null,
         reason: context.reason,
-        errorCode: error instanceof StaffAccessError ? error.code : 'INTERNAL_ERROR',
+        errorCode,
         metadata: context.metadata,
       },
-      this.now()
+      now
     );
   }
 
