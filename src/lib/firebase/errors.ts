@@ -117,6 +117,22 @@ export function classifyQuoteSubmissionError(error: unknown): QuoteServiceError 
     );
   }
 
+  if (normalized.includes('invalid-argument')) {
+    return new QuoteServiceError(
+      'validation',
+      'One or more quotation details could not be validated by the server. Please check all selected products, quantities, and contact fields and try again.',
+      false
+    );
+  }
+
+  if (normalized.includes('already-exists')) {
+    return new QuoteServiceError(
+      'permission-denied',
+      'This quotation request has already been submitted. Please start a new inquiry if you need to submit another request.',
+      false
+    );
+  }
+
   if (normalized.includes('permission-denied') || normalized.includes('insufficient permissions')) {
     return new QuoteServiceError(
       'permission-denied',

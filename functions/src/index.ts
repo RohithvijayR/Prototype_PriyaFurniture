@@ -6,3 +6,5 @@ export {
   revokeStaffAccess,
   setStaffAccountStatus,
 } from './callables/staffAccessCallables';
+
+export { submitQuotationRequest } from './callables/quotationCallables';

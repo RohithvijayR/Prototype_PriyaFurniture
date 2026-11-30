@@ -23,16 +23,30 @@ import { initializeApp, deleteApp } from 'firebase/app';
 import {
   Timestamp,
   collection,
+  connectFirestoreEmulator,
   deleteDoc,
   doc,
   getDoc,
   getDocs,
   getFirestore,
+  query,
   serverTimestamp,
   setDoc,
   terminate,
   updateDoc,
+  where,
 } from 'firebase/firestore';
+import {
+  connectAuthEmulator,
+  createUserWithEmailAndPassword,
+  getAuth,
+  signOut,
+} from 'firebase/auth';
+import {
+  connectFunctionsEmulator,
+  getFunctions,
+  httpsCallable,
+} from 'firebase/functions';
 import appletConfig from './firebase-applet-config.json';
 import { resolveFirebaseConfig } from './src/lib/firebase/config';
 import { classifyAuthError, classifyQuotationReadError } from './src/lib/firebase/errors';
@@ -67,26 +81,53 @@ import { FACIAL_BED_PRODUCTS } from './src/data/catalogues/facialBeds';
 const TEST_RUN_ID = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 
 function makeValidProductSnapshot(index = 0) {
+  const num = String((index % 10) + 1).padStart(3, '0');
   return {
-    productId: 'pedicure-manicure-pf-006',
+    productId: `pedicure-manicure-pf-${num}`,
     categoryId: 'pedicure-manicure',
     categoryName: 'Pedicure & Manicure Stations',
-    productCode: 'PF 006',
+    productCode: `PF ${num}`,
     productName: `Pedicure Station Test Model ${index + 1}`,
     quantity: 2,
     customizationDetails: '',
     dimensions: 'Standard catalogue dimensions',
     materialFinishPreferences: 'Warm Brown Leatherette',
     indicativeBaseRateInr: 35000,
-    imagePath: '/assets/catalogue/pedicure-manicure/pf-006.jpg',
+    imagePath: `/assets/catalogue/pedicure-manicure/pf-${num}.jpg`,
   };
 }
 
-function makeValidQuotationRequest(
+function makeCustomProductSnapshot(index = 0) {
+  return {
+    productId: 'custom',
+    categoryId: 'custom',
+    categoryName: 'Custom / Other Category',
+    productCode: 'CUSTOM',
+    productName: `Custom / Other Category Furniture Requirement ${index + 1}`,
+    quantity: 3,
+    customizationDetails: 'Custom upholstery and logo embossing',
+    dimensions: '6ft x 2ft',
+    materialFinishPreferences: 'Walnut laminate',
+    indicativeBaseRateInr: null,
+    imagePath: null,
+  };
+}
+
+function makeValidQuotationDraft(
   quotationRequestId: string,
   overrides: Record<string, unknown> = {}
 ) {
-  const requestedProducts = [makeValidProductSnapshot(0)];
+  const requestedProducts =
+    (overrides.requestedProducts as Array<{ quantity?: unknown }> | undefined) ?? [
+      makeValidProductSnapshot(0),
+    ];
+  const computedTotalQty = Array.isArray(requestedProducts)
+    ? requestedProducts.reduce(
+        (sum, item) => sum + (typeof item?.quantity === 'number' ? item.quantity : 0),
+        0
+      )
+    : 2;
+
   return {
     id: quotationRequestId,
     referenceNumber: 'PF-RFQ-2026-QA01AB',
@@ -97,8 +138,8 @@ function makeValidQuotationRequest(
     email: 'qa-verify@example.com',
     phone: '+91 90030 21099',
     requestedProducts,
-    itemCount: requestedProducts.length,
-    totalQuantity: 2,
+    itemCount: Array.isArray(requestedProducts) ? requestedProducts.length : 1,
+    totalQuantity: computedTotalQty,
     deliveryLocation: 'Chennai, Tamil Nadu',
     additionalRequirements: 'Automated Phase 2.4 rules verification record.',
     status: 'submitted',
@@ -106,20 +147,42 @@ function makeValidQuotationRequest(
     parentQuotationRequestId: null,
     activeQuotationVersionId: null,
     convertedOrderId: null,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
     ...overrides,
   };
 }
 
-function isPermissionDenied(err: unknown): boolean {
+function buildProductsWithMutation(
+  totalCount: number,
+  targetIndex: number,
+  mutate: (base: Record<string, unknown>) => Record<string, unknown>
+): Array<Record<string, unknown>> {
+  return Array.from({ length: totalCount }, (_, i) => {
+    const base = makeValidProductSnapshot(i) as Record<string, unknown>;
+    return i === targetIndex ? mutate(base) : base;
+  });
+}
+
+function getErrorString(err: unknown): string {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
       ? String((err as { code?: unknown }).code)
       : '';
   const msg = err instanceof Error ? err.message : String(err);
-  const combined = `${code} ${msg}`.toLowerCase();
+  return `${code} ${msg}`.toLowerCase();
+}
+
+function isPermissionDenied(err: unknown): boolean {
+  const combined = getErrorString(err);
   return combined.includes('permission-denied') || combined.includes('insufficient permissions');
+}
+
+function isRejectedSubmission(err: unknown): boolean {
+  const combined = getErrorString(err);
+  return (
+    combined.includes('invalid-argument') ||
+    combined.includes('permission-denied') ||
+    combined.includes('already-exists')
+  );
 }
 
 async function expectDenied(label: string, fn: () => Promise<unknown>): Promise<void> {
@@ -139,6 +202,23 @@ async function expectDenied(label: string, fn: () => Promise<unknown>): Promise<
   }
 }
 
+async function expectCallableRejected(label: string, fn: () => Promise<unknown>): Promise<void> {
+  let succeeded = false;
+  try {
+    await fn();
+    succeeded = true;
+  } catch (err) {
+    assert.ok(
+      isRejectedSubmission(err),
+      `[${label}] Expected invalid-argument/permission-denied/already-exists, got: ${err instanceof Error ? err.message : String(err)}`
+    );
+    console.log(`  PASS (REJECTED): ${label}`);
+  }
+  if (succeeded) {
+    throw new Error(`[${label}] SECURITY FAILURE: Callable unexpectedly accepted invalid payload!`);
+  }
+}
+
 function runArchitectureTests() {
   console.log('\n=== 2. Phase 2.2–2.4 Data Architecture & Quotation Contract Tests ===');
 
@@ -153,7 +233,6 @@ function runArchitectureTests() {
   assert.equal(FIRESTORE_SETTING_IDS.GENERAL, 'general');
   console.log('  PASS: Centralized collection, subcollection & setting identifiers verified');
 
-  // Controlled 7 Phase 2.4 customer-visible statuses
   assert.deepEqual([...QUOTATION_REQUEST_STATUSES], [
     'submitted',
     'under_review',
@@ -169,7 +248,6 @@ function runArchitectureTests() {
   assert.equal(classifyQuotationReadError({ code: 'permission-denied' }).code, 'permission-denied');
   console.log('  PASS: Phase 2.4 quotation statuses & read error classification verified');
 
-  // Catalogue integrity & composite ID uniqueness across all 59 products
   const allProducts = [
     ...PEDICURE_MANICURE_PRODUCTS,
     ...BARBER_CHAIR_PRODUCTS,
@@ -203,7 +281,6 @@ function runArchitectureTests() {
   assert.equal(compositeIds.size, 59);
   console.log('  PASS: All 59 catalogue products map cleanly with 59 unique composite IDs & starting rates');
 
-  // Consolidated Phase 2.4 snapshot & quotation request ID invariants
   const qrMeta = buildQuotationRequestIds(new Date('2026-11-27T10:00:00Z'));
   assert.ok(qrMeta.quotationRequestId.startsWith('qr_20261127_'));
   assert.ok(isValidFirestoreDocId(qrMeta.quotationRequestId));
@@ -230,12 +307,11 @@ function runArchitectureTests() {
   assert.equal(customSnap.indicativeBaseRateInr, null);
   assert.equal(customSnap.imagePath, null);
 
-  const sampleDoc = makeValidQuotationRequest(qrMeta.quotationRequestId, { userId: 'uid_customer_123' });
-  assert.equal(Object.keys(sampleDoc).length, 20, 'Expected exact 20 keys on consolidated quotationRequests doc');
-  assert.equal('internalNotes' in sampleDoc, false, 'internalNotes must NEVER be on customer-readable doc');
-  console.log('  PASS: Consolidated Phase 2.4 quotation snapshot & 20-key document contract verified');
+  const sampleDraft = makeValidQuotationDraft(qrMeta.quotationRequestId, { userId: 'uid_customer_123' });
+  assert.equal(Object.keys(sampleDraft).length, 18, 'Expected exact 18 draft keys (20 with server timestamps)');
+  assert.equal('internalNotes' in sampleDraft, false, 'internalNotes must NEVER be on customer-readable doc');
+  console.log('  PASS: Consolidated Phase 2.4 quotation snapshot & 18/20-key document contract verified');
 
-  // Repeated PF 001 collision check across all 4 categories
   const pf001Ids = [
     buildProductDocId('pedicure-manicure', 'PF 001'),
     buildProductDocId('barber-chairs', 'PF 001'),
@@ -279,6 +355,11 @@ function runArchitectureTests() {
   console.log('  PASS: Composite IDs, portable paths, snapshots, timestamps & auth utilities verified');
 }
 
+function parseEmulatorHost(rawHost: string): { host: string; port: number } {
+  const [host, portStr] = rawHost.split(':');
+  return { host: host || '127.0.0.1', port: Number(portStr) };
+}
+
 async function runTests() {
   console.log('=== 1. Config Resolution Tests ===');
   const unconfigured = resolveFirebaseConfig({}, null);
@@ -308,13 +389,50 @@ async function runTests() {
 
   runArchitectureTests();
 
-  console.log('\n=== 3. Live Firestore Security Rules Tests (Phase 2.4) ===');
-  const app = initializeApp(appletConfig, `rules-test-${TEST_RUN_ID}`);
-  const db = appletConfig.firestoreDatabaseId
-    ? getFirestore(app, appletConfig.firestoreDatabaseId)
-    : getFirestore(app);
+  const firestoreEmulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
+  const authEmulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  const functionsEmulatorHost = process.env.FUNCTIONS_EMULATOR_HOST || (firestoreEmulatorHost ? '127.0.0.1:5001' : '');
+  const isEmulatorMode = Boolean(firestoreEmulatorHost);
+
+  console.log(
+    `\n=== 3. Firestore Security Rules & Quotation Backend Tests (${isEmulatorMode ? `EMULATOR ${firestoreEmulatorHost}` : 'LIVE'}) ===`
+  );
+
+  const firebaseAppConfig = isEmulatorMode
+    ? {
+        apiKey: 'demo-api-key',
+        authDomain: 'demo-priya-furniture.firebaseapp.com',
+        projectId: process.env.GCLOUD_PROJECT || 'demo-priya-furniture',
+      }
+    : appletConfig;
+
+  const app = initializeApp(firebaseAppConfig, `rules-test-${TEST_RUN_ID}`);
+  const db = isEmulatorMode
+    ? getFirestore(app)
+    : appletConfig.firestoreDatabaseId
+      ? getFirestore(app, appletConfig.firestoreDatabaseId)
+      : getFirestore(app);
+
+  if (firestoreEmulatorHost) {
+    const { host, port } = parseEmulatorHost(firestoreEmulatorHost);
+    connectFirestoreEmulator(db, host, port);
+  }
+
+  const auth = authEmulatorHost ? getAuth(app) : null;
+  if (auth && authEmulatorHost) {
+    connectAuthEmulator(auth, `http://${authEmulatorHost}`, { disableWarnings: true });
+  }
+
+  const functions = getFunctions(app, 'asia-south1');
+  if (functionsEmulatorHost) {
+    const { host, port } = parseEmulatorHost(functionsEmulatorHost);
+    connectFunctionsEmulator(functions, host, port);
+  }
+  const submitQuotationRequest = httpsCallable(functions, 'submitQuotationRequest');
 
   const validDocId = `qr_qa_${TEST_RUN_ID}`;
+  const twoItemsDocId = `qr_qa_2items_${TEST_RUN_ID}`;
+  const threeItemsDocId = `qr_qa_3items_${TEST_RUN_ID}`;
   const maxItemsDocId = `qr_qa_max10_${TEST_RUN_ID}`;
   const customDocId = `qr_qa_custom_${TEST_RUN_ID}`;
 
@@ -347,61 +465,83 @@ async function runTests() {
       );
     }
 
-    // Valid 1-item public create on authoritative /quotationRequests
-    await setDoc(
-      doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, validDocId),
-      makeValidQuotationRequest(validDocId)
-    );
+    // -------------------------------------------------------------------------
+    // Direct Client Write Bypass Protection on /quotationRequests (Rules Check)
+    // -------------------------------------------------------------------------
+    await expectDenied('Direct unauthenticated client CREATE on /quotationRequests is DENIED', () => {
+      const id = `qr_direct_bypass_${TEST_RUN_ID}`;
+      return setDoc(doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id), {
+        ...makeValidQuotationDraft(id),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // Positive Tests via submitQuotationRequest: 1, 2, 3, 10 items + custom (anonymous)
+    // -------------------------------------------------------------------------
+    await submitQuotationRequest(makeValidQuotationDraft(validDocId));
     console.log(`  PASS (ALLOWED): Valid 1-item public quotation request created (${validDocId})`);
 
-    // Valid 10-item boundary create (confirms rule stays within Firestore expression & regex limits)
-    const tenItems = Array.from({ length: 10 }, (_, i) => makeValidProductSnapshot(i));
-    await setDoc(
-      doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, maxItemsDocId),
-      makeValidQuotationRequest(maxItemsDocId, {
+    const twoItems = [makeValidProductSnapshot(0), makeValidProductSnapshot(1)];
+    await submitQuotationRequest(
+      makeValidQuotationDraft(twoItemsDocId, {
+        referenceNumber: 'PF-RFQ-2026-QA02IT',
+        requestedProducts: twoItems,
+        itemCount: 2,
+        totalQuantity: 4,
+      })
+    );
+    console.log(`  PASS (ALLOWED): Valid 2-item public quotation request created (${twoItemsDocId})`);
+
+    const threeItems = [
+      makeValidProductSnapshot(0),
+      makeCustomProductSnapshot(1),
+      makeValidProductSnapshot(2),
+    ];
+    await submitQuotationRequest(
+      makeValidQuotationDraft(threeItemsDocId, {
+        referenceNumber: 'PF-RFQ-2026-QA03IT',
+        requestedProducts: threeItems,
+        itemCount: 3,
+        totalQuantity: 7,
+      })
+    );
+    console.log(`  PASS (ALLOWED): Valid 3-item mixed public quotation request created (${threeItemsDocId})`);
+
+    const tenItems = Array.from({ length: 10 }, (_, i) => ({
+      ...makeValidProductSnapshot(i),
+      quantity: i + 1,
+      customizationDetails: `Custom upholstery requirement #${i + 1}`,
+    }));
+    const tenItemsTotalQty = tenItems.reduce((sum, item) => sum + item.quantity, 0);
+    await submitQuotationRequest(
+      makeValidQuotationDraft(maxItemsDocId, {
         referenceNumber: 'PF-RFQ-2026-QA10MX',
         requestedProducts: tenItems,
         itemCount: 10,
-        totalQuantity: 20,
+        totalQuantity: tenItemsTotalQty,
       })
     );
     console.log(`  PASS (ALLOWED): Valid 10-item boundary quotation request created (${maxItemsDocId})`);
 
-    // Valid custom-item create (null indicativeBaseRateInr & null imagePath)
-    await setDoc(
-      doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, customDocId),
-      makeValidQuotationRequest(customDocId, {
+    await submitQuotationRequest(
+      makeValidQuotationDraft(customDocId, {
         referenceNumber: 'PF-RFQ-2026-QACSTM',
-        requestedProducts: [
-          {
-            productId: 'custom',
-            categoryId: 'custom',
-            categoryName: 'Custom / Other Category',
-            productCode: 'CUSTOM',
-            productName: 'Custom / Other Category Furniture Requirement',
-            quantity: 3,
-            customizationDetails: '',
-            dimensions: '6ft x 2ft',
-            materialFinishPreferences: 'Walnut laminate',
-            indicativeBaseRateInr: null,
-            imagePath: null,
-          },
-        ],
+        requestedProducts: [makeCustomProductSnapshot(0)],
         itemCount: 1,
         totalQuantity: 3,
       })
     );
     console.log(`  PASS (ALLOWED): Valid custom-build quotation request created (${customDocId})`);
 
-    // Duplicate overwrite on existing quotationRequestId must be denied
-    await expectDenied('Duplicate overwrite on existing quotationRequestId', () =>
-      setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, validDocId),
-        makeValidQuotationRequest(validDocId)
-      )
+    // -------------------------------------------------------------------------
+    // Immutability & Access Control Tests (Firestore Rules)
+    // -------------------------------------------------------------------------
+    await expectCallableRejected('Duplicate overwrite on existing quotationRequestId', () =>
+      submitQuotationRequest(makeValidQuotationDraft(validDocId))
     );
 
-    // Unauthenticated get/list/update/delete on /quotationRequests
     await expectDenied('Unauthenticated GET on /quotationRequests', () =>
       getDoc(doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, validDocId))
     );
@@ -417,7 +557,6 @@ async function runTests() {
       deleteDoc(doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, validDocId))
     );
 
-    // Isolated internalNotes subcollection default-deny
     await expectDenied('Subcollection GET on /quotationRequests/{id}/internalNotes', () =>
       getDoc(
         doc(
@@ -448,106 +587,382 @@ async function runTests() {
       )
     );
 
-    // Adversarial payload attacks on /quotationRequests
-    await expectDenied('Unauthenticated UID spoofing (userId="victim_uid")', () => {
+    // -------------------------------------------------------------------------
+    // Top-level Adversarial Payload Tests
+    // -------------------------------------------------------------------------
+    await expectCallableRejected('Unauthenticated UID spoofing (userId="victim_uid")', () => {
       const id = `qr_spoof_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, { userId: 'victim_uid' })
-      );
+      return submitQuotationRequest(makeValidQuotationDraft(id, { userId: 'victim_uid' }));
     });
-    await expectDenied('Status manipulation (status="approved")', () => {
+    await expectCallableRejected('Status manipulation (status="approved")', () => {
       const id = `qr_bad_status_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, { status: 'approved' })
-      );
+      return submitQuotationRequest(makeValidQuotationDraft(id, { status: 'approved' }));
     });
-    await expectDenied('Legacy status rejection (status="new")', () => {
+    await expectCallableRejected('Legacy status rejection (status="new")', () => {
       const id = `qr_legacy_status_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, { status: 'new' })
-      );
+      return submitQuotationRequest(makeValidQuotationDraft(id, { status: 'new' }));
     });
-    await expectDenied('Internal notes shadow field injection on top-level doc', () => {
+    await expectCallableRejected('Internal notes shadow field injection on top-level doc', () => {
       const id = `qr_shadow_notes_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, { internalNotes: 'Leaked note' })
-      );
+      return submitQuotationRequest(makeValidQuotationDraft(id, { internalNotes: 'Leaked note' }));
     });
-    await expectDenied('Middle-array item[1] shadow field injection', () => {
-      const id = `qr_miditem_shadow_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, {
-          requestedProducts: [
-            makeValidProductSnapshot(0),
-            { ...makeValidProductSnapshot(1), discountOverride: 95 },
-            makeValidProductSnapshot(2),
-          ],
-          itemCount: 3,
-          totalQuantity: 6,
-        })
-      );
-    });
-    await expectDenied('External URL injection in imagePath', () => {
-      const id = `qr_bad_img_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, {
-          requestedProducts: [
-            { ...makeValidProductSnapshot(0), imagePath: 'https://evil.example/tracker.png' },
-          ],
-        })
-      );
-    });
-    await expectDenied('Timestamp spoofing (client Date instead of serverTimestamp)', () => {
+    await expectCallableRejected('Client-supplied createdAt rejection', () => {
       const id = `qr_bad_time_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, { createdAt: new Date('2020-01-01T00:00:00Z') })
+      return submitQuotationRequest(
+        makeValidQuotationDraft(id, { createdAt: '2020-01-01T00:00:00Z' })
       );
     });
-    await expectDenied('Document ID mismatch (data.id != path id)', () => {
-      const id = `qr_mismatch_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest('different_id_123')
-      );
-    });
-    await expectDenied('Non-null convertedOrderId on create', () => {
+    await expectCallableRejected('Non-null convertedOrderId on create', () => {
       const id = `qr_order_link_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, { convertedOrderId: 'ord_forged_1' })
+      return submitQuotationRequest(
+        makeValidQuotationDraft(id, { convertedOrderId: 'ord_forged_1' })
       );
     });
-    await expectDenied('Oversized requestedProducts (11 items > 10 max)', () => {
+    await expectCallableRejected('Empty requestedProducts (0 items)', () => {
+      const id = `qr_0items_${TEST_RUN_ID}`;
+      return submitQuotationRequest(
+        makeValidQuotationDraft(id, { requestedProducts: [], itemCount: 0, totalQuantity: 0 })
+      );
+    });
+    await expectCallableRejected('Oversized requestedProducts (11 items > 10 max)', () => {
       const id = `qr_11items_${TEST_RUN_ID}`;
       const tooMany = Array.from({ length: 11 }, (_, i) => makeValidProductSnapshot(i));
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, {
-          requestedProducts: tooMany,
-          itemCount: 11,
-          totalQuantity: 22,
-        })
+      return submitQuotationRequest(
+        makeValidQuotationDraft(id, { requestedProducts: tooMany, itemCount: 11, totalQuantity: 22 })
       );
     });
-    await expectDenied('Malformed email rejection', () => {
+    await expectCallableRejected('Mismatched totalQuantity vs sum of requestedProducts quantities', () => {
+      const id = `qr_bad_totalqty_${TEST_RUN_ID}`;
+      const fiveItems = Array.from({ length: 5 }, (_, i) => makeValidProductSnapshot(i));
+      return submitQuotationRequest(
+        makeValidQuotationDraft(id, { requestedProducts: fiveItems, itemCount: 5, totalQuantity: 99 })
+      );
+    });
+    await expectCallableRejected('Malformed email rejection', () => {
       const id = `qr_bad_email_${TEST_RUN_ID}`;
-      return setDoc(
-        doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id),
-        makeValidQuotationRequest(id, { email: 'not-an-email' })
-      );
+      return submitQuotationRequest(makeValidQuotationDraft(id, { email: 'not-an-email' }));
     });
+
+    // -------------------------------------------------------------------------
+    // Exhaustive Positional & Intermediate Element Validation Tests (0..9)
+    // -------------------------------------------------------------------------
+    const positionalCases: Array<{
+      label: string;
+      totalCount: number;
+      targetIndex: number;
+      mutate: (base: Record<string, unknown>) => Record<string, unknown>;
+    }> = [
+      // First element (index 0)
+      {
+        label: 'First item [0]: invalid productId (uppercase/space)',
+        totalCount: 5,
+        targetIndex: 0,
+        mutate: (b) => ({ ...b, productId: 'INVALID ID' }),
+      },
+      {
+        label: 'First item [0]: external URL in imagePath',
+        totalCount: 1,
+        targetIndex: 0,
+        mutate: (b) => ({ ...b, imagePath: 'https://evil.example/tracker.png' }),
+      },
+      {
+        label: 'First item [0]: unexpected shadow field',
+        totalCount: 4,
+        targetIndex: 0,
+        mutate: (b) => ({ ...b, adminOverride: true }),
+      },
+
+      // Second element (index 1)
+      {
+        label: 'Second item [1]: shadow field injection',
+        totalCount: 3,
+        targetIndex: 1,
+        mutate: (b) => ({ ...b, discountOverride: 95 }),
+      },
+      {
+        label: 'Second item [1]: invalid productCode (lowercase)',
+        totalCount: 5,
+        targetIndex: 1,
+        mutate: (b) => ({ ...b, productCode: 'pf 002' }),
+      },
+      {
+        label: 'Second item [1]: invalid imagePath (external URL)',
+        totalCount: 6,
+        targetIndex: 1,
+        mutate: (b) => ({ ...b, imagePath: 'https://attacker.test/x.jpg' }),
+      },
+
+      // Middle elements (indices 2, 3, 4, 5, 6, 7, 8 — previously unvalidated!)
+      {
+        label: 'Middle item [2] of 10: invalid categoryId',
+        totalCount: 10,
+        targetIndex: 2,
+        mutate: (b) => ({ ...b, categoryId: 'injected-category' }),
+      },
+      {
+        label: 'Middle item [2] of 10: negative indicativeBaseRateInr',
+        totalCount: 10,
+        targetIndex: 2,
+        mutate: (b) => ({ ...b, indicativeBaseRateInr: -500 }),
+      },
+      {
+        label: 'Middle item [3] of 10: empty categoryName',
+        totalCount: 10,
+        targetIndex: 3,
+        mutate: (b) => ({ ...b, categoryName: '' }),
+      },
+      {
+        label: 'Middle item [3] of 10: oversized customizationDetails (>500 chars)',
+        totalCount: 10,
+        targetIndex: 3,
+        mutate: (b) => ({ ...b, customizationDetails: 'x'.repeat(501) }),
+      },
+      {
+        label: 'Middle item [4] of 10: invalid productId (path traversal)',
+        totalCount: 10,
+        targetIndex: 4,
+        mutate: (b) => ({ ...b, productId: '../admin' }),
+      },
+      {
+        label: 'Middle item [4] of 10: zero quantity',
+        totalCount: 10,
+        targetIndex: 4,
+        mutate: (b) => ({ ...b, quantity: 0 }),
+      },
+      {
+        label: 'Middle item [4] of 10: missing imagePath replaced with shadow key (exact 11 keys)',
+        totalCount: 10,
+        targetIndex: 4,
+        mutate: (b) => {
+          const copy = { ...b };
+          delete copy.imagePath;
+          copy.shadowAdminFlag = true;
+          return copy;
+        },
+      },
+      {
+        label: 'Middle item [5] of 10: whitespace-only productCode',
+        totalCount: 10,
+        targetIndex: 5,
+        mutate: (b) => ({ ...b, productCode: '   ' }),
+      },
+      {
+        label: 'Middle item [5] of 10: path traversal in imagePath (/assets/catalogue/../secret.jpg)',
+        totalCount: 10,
+        targetIndex: 5,
+        mutate: (b) => ({ ...b, imagePath: '/assets/catalogue/../secret.jpg' }),
+      },
+      {
+        label: 'Middle item [5] of 10: oversized dimensions (>200 chars)',
+        totalCount: 10,
+        targetIndex: 5,
+        mutate: (b) => ({ ...b, dimensions: 'd'.repeat(201) }),
+      },
+      {
+        label: 'Middle item [5] of 10: unexpected shadow field (12 keys)',
+        totalCount: 10,
+        targetIndex: 5,
+        mutate: (b) => ({ ...b, injectedPayload: 'A'.repeat(10000) }),
+      },
+      {
+        label: 'Middle item [6] of 10: oversized productName (>180 chars)',
+        totalCount: 10,
+        targetIndex: 6,
+        mutate: (b) => ({ ...b, productName: 'N'.repeat(181) }),
+      },
+      {
+        label: 'Middle item [6] of 10: float quantity (1.5)',
+        totalCount: 10,
+        targetIndex: 6,
+        mutate: (b) => ({ ...b, quantity: 1.5 }),
+      },
+      {
+        label: 'Middle item [7] of 10: oversized materialFinishPreferences (>200 chars)',
+        totalCount: 10,
+        targetIndex: 7,
+        mutate: (b) => ({ ...b, materialFinishPreferences: 'm'.repeat(201) }),
+      },
+      {
+        label: 'Middle item [7] of 10: quantity exceeding max (10001)',
+        totalCount: 10,
+        targetIndex: 7,
+        mutate: (b) => ({ ...b, quantity: 10001 }),
+      },
+      {
+        label: 'Middle item [8] of 10: indicativeBaseRateInr exceeding max (10000001)',
+        totalCount: 10,
+        targetIndex: 8,
+        mutate: (b) => ({ ...b, indicativeBaseRateInr: 10000001 }),
+      },
+      {
+        label: 'Middle item [8] of 10: imagePath query-string injection',
+        totalCount: 10,
+        targetIndex: 8,
+        mutate: (b) => ({ ...b, imagePath: '/assets/catalogue/barber-chairs/pf-001.jpg?x=1' }),
+      },
+
+      // Last element (index 9)
+      {
+        label: 'Last item [9] of 10: invalid productId',
+        totalCount: 10,
+        targetIndex: 9,
+        mutate: (b) => ({ ...b, productId: 'bad_underscore_id' }),
+      },
+      {
+        label: 'Last item [9] of 10: invalid productCode',
+        totalCount: 10,
+        targetIndex: 9,
+        mutate: (b) => ({ ...b, productCode: 'PF@010!' }),
+      },
+      {
+        label: 'Last item [9] of 10: external URL in imagePath',
+        totalCount: 10,
+        targetIndex: 9,
+        mutate: (b) => ({ ...b, imagePath: 'javascript:alert(1)' }),
+      },
+      {
+        label: 'Last item [9] of 10: unexpected shadow field',
+        totalCount: 10,
+        targetIndex: 9,
+        mutate: (b) => ({ ...b, forgedPrice: 1 }),
+      },
+    ];
+
+    for (let idx = 0; idx < positionalCases.length; idx++) {
+      const testCase = positionalCases[idx];
+      await expectCallableRejected(testCase.label, () => {
+        const id = `qr_pos_${idx}_${TEST_RUN_ID}`;
+        const products = buildProductsWithMutation(
+          testCase.totalCount,
+          testCase.targetIndex,
+          testCase.mutate
+        );
+        return submitQuotationRequest(
+          makeValidQuotationDraft(id, {
+            requestedProducts: products,
+            itemCount: products.length,
+          })
+        );
+      });
+    }
+
     await expectDenied('Unknown /admins collection write denial', () =>
       setDoc(doc(db, 'admins', `attacker_${TEST_RUN_ID}`), { role: 'admin' })
     );
 
-    console.log('\nALL PHASE 2.4 ARCHITECTURE, CONSOLIDATION & SECURITY RULES TESTS PASSED!');
+    // -------------------------------------------------------------------------
+    // Authenticated Customer Quotation Flow (Auth + Firestore + Functions Emulator)
+    // -------------------------------------------------------------------------
+    if (auth) {
+      console.log('\n=== 4. Authenticated Customer Quotation Rules & Callable Tests ===');
+      const cust1Cred = await createUserWithEmailAndPassword(
+        auth,
+        `cust1_${TEST_RUN_ID}@example.com`,
+        'CustomerPass123!'
+      );
+      const cust1Uid = cust1Cred.user.uid;
+
+      await expectDenied('Direct authenticated client CREATE on /quotationRequests is DENIED', () => {
+        const id = `qr_auth_direct_${TEST_RUN_ID}`;
+        return setDoc(doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, id), {
+          ...makeValidQuotationDraft(id, { userId: cust1Uid }),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+
+      const authSingleId = `qr_auth1_${TEST_RUN_ID}`;
+      await submitQuotationRequest(
+        makeValidQuotationDraft(authSingleId, {
+          referenceNumber: 'PF-RFQ-2026-AU0001',
+          userId: cust1Uid,
+        })
+      );
+      console.log(`  PASS (ALLOWED): Authenticated customer 1-item create (${authSingleId})`);
+
+      const authTenId = `qr_auth10_${TEST_RUN_ID}`;
+      await submitQuotationRequest(
+        makeValidQuotationDraft(authTenId, {
+          referenceNumber: 'PF-RFQ-2026-AU0010',
+          userId: cust1Uid,
+          requestedProducts: tenItems,
+          itemCount: 10,
+          totalQuantity: tenItemsTotalQty,
+        })
+      );
+      console.log(`  PASS (ALLOWED): Authenticated customer 10-item create (${authTenId})`);
+
+      const ownSnap = await getDoc(doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, authTenId));
+      assert.equal(ownSnap.exists(), true, 'Authenticated customer must be able to read own quotation');
+      const ownData = ownSnap.data();
+      assert.ok(ownData, 'Persisted quotation snapshot data must be defined');
+      assert.equal(Object.keys(ownData).length, 20, 'Persisted quotation doc must have exact 20 keys');
+      assert.equal(ownData.requestedProducts.length, 10, 'Persisted 10-item quotation must retain all 10 snapshots');
+      const ownList = await getDocs(
+        query(collection(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS), where('userId', '==', cust1Uid))
+      );
+      assert.equal(ownList.size, 2, 'Authenticated customer must list own quotations');
+      console.log('  PASS (ALLOWED): Authenticated customer GET (20 keys) & scoped LIST own quotations');
+
+      await expectCallableRejected('Authenticated customer cannot submit anonymous (userId=null)', () => {
+        const id = `qr_auth_null_${TEST_RUN_ID}`;
+        return submitQuotationRequest(makeValidQuotationDraft(id, { userId: null }));
+      });
+      await expectCallableRejected('Authenticated customer cannot spoof another userId', () => {
+        const id = `qr_auth_other_${TEST_RUN_ID}`;
+        return submitQuotationRequest(makeValidQuotationDraft(id, { userId: 'another_user_uid' }));
+      });
+      await expectCallableRejected('Authenticated customer rejected for invalid middle item [5]', () => {
+        const id = `qr_auth_midbad_${TEST_RUN_ID}`;
+        const products = buildProductsWithMutation(10, 5, (b) => ({
+          ...b,
+          imagePath: 'https://evil.example/a.png',
+        }));
+        return submitQuotationRequest(
+          makeValidQuotationDraft(id, {
+            userId: cust1Uid,
+            requestedProducts: products,
+            itemCount: 10,
+          })
+        );
+      });
+      await expectDenied('Authenticated customer cannot UPDATE own quotation', () =>
+        updateDoc(doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, authSingleId), {
+          status: 'approved',
+        })
+      );
+      await expectDenied('Authenticated customer cannot DELETE own quotation', () =>
+        deleteDoc(doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, authSingleId))
+      );
+      await expectDenied('Authenticated customer cannot read /internalNotes', () =>
+        getDoc(
+          doc(
+            db,
+            FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS,
+            authSingleId,
+            FIRESTORE_SUBCOLLECTIONS.QUOTATION_INTERNAL_NOTES,
+            'note_1'
+          )
+        )
+      );
+
+      // Sign in as second customer and verify isolation
+      await signOut(auth);
+      await createUserWithEmailAndPassword(
+        auth,
+        `cust2_${TEST_RUN_ID}@example.com`,
+        'CustomerPass123!'
+      );
+      await expectDenied('Second customer cannot GET first customer quotation', () =>
+        getDoc(doc(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS, authSingleId))
+      );
+      await expectDenied('Second customer cannot LIST unscoped /quotationRequests', () =>
+        getDocs(collection(db, FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS))
+      );
+      await signOut(auth);
+    }
+
+    console.log('\nALL ARCHITECTURE, QUOTATION VALIDATION & FIRESTORE SECURITY RULES TESTS PASSED!');
   } finally {
     await terminate(db);
     await deleteApp(app);

@@ -690,18 +690,29 @@ async function runFullEmulatorIntegration(): Promise<void> {
       );
     });
 
-    await step('Authenticated & public /quotationRequests rules preserve owner scoping and block tampering', async () => {
-      await signInWithEmailAndPassword(
+    await step('Authenticated & public /quotationRequests rules lock direct creates, preserve owner scoping, and block tampering', async () => {
+      const custCred = await signInWithEmailAndPassword(
         clientAuth,
         'customer.emu@priyafurniture.test',
         TEST_PASSWORD
       );
+      const custToken = await custCred.user.getIdToken(true);
 
       const custQrId = `qr_emu_cust_${runSuffix}`;
-      await setDoc(
-        doc(clientDb, 'quotationRequests', custQrId),
-        makeValidQuotationRequestPayload(custQrId, customerUser.uid)
+      await expectClientRuleDenied('Direct client CREATE on /quotationRequests', () =>
+        setDoc(
+          doc(clientDb, 'quotationRequests', custQrId),
+          makeValidQuotationRequestPayload(custQrId, customerUser.uid)
+        )
       );
+
+      // Submit through the trusted submitQuotationRequest callable (strips client timestamps)
+      const { createdAt: _c, updatedAt: _u, ...draftPayload } = makeValidQuotationRequestPayload(
+        custQrId,
+        customerUser.uid
+      );
+      const createResp = await callCloudFunction('submitQuotationRequest', draftPayload, custToken);
+      assert.equal(createResp.httpStatus, 200, `submitQuotationRequest failed: ${JSON.stringify(createResp)}`);
 
       // Customer can read and list their own quotationRequests
       const ownDoc = await getDoc(doc(clientDb, 'quotationRequests', custQrId));

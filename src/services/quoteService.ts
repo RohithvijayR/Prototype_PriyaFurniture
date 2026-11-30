@@ -4,18 +4,17 @@ import {
   limit,
   orderBy,
   query,
-  setDoc,
   startAfter,
   where,
   type QueryConstraint,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import { getProductBySlug } from '../data/catalogue';
-import { getFirebaseAuth, getFirestoreDb } from '../lib/firebase/client';
+import { getFirebaseAuth, getFirebaseFunctions, getFirestoreDb } from '../lib/firebase/client';
 import {
   FIRESTORE_COLLECTIONS,
   buildQuotationRequestIds,
-  createAuditTimestamps,
   getQuotationRequestDocRef,
   getQuotationRequestsCollection,
   isValidFirestoreDocId,
@@ -31,7 +30,6 @@ import { createQuotationProductSnapshot } from '../lib/firebase/mappers';
 import type {
   FirestoreQuotationProductSnapshot,
   FirestoreQuotationRequest,
-  FirestoreQuotationRequestWrite,
 } from '../types/firestore';
 import {
   QUOTE_LIMITS,
@@ -274,15 +272,22 @@ export function buildValidatedQuotePayload(
   };
 }
 
+interface SubmitQuotationRequestResponse {
+  quotationRequestId: string;
+  referenceNumber: string;
+  userId: string | null;
+}
+
 /**
  * Persists a validated quotation request to the authoritative collection
- * `/quotationRequests/{quotationRequestId}`.
+ * `/quotationRequests/{quotationRequestId}` via the trusted `submitQuotationRequest`
+ * Cloud Function (Admin SDK).
  *
  * - Anonymous visitors submit with `userId: null`.
  * - Signed-in customers automatically attach `userId: auth.currentUser.uid` so the
  *   inquiry appears immediately under "My Quotations".
- * - Uses caller-supplied idempotent IDs so accidental double-clicks or retries never
- *   create duplicate documents.
+ * - Every product snapshot in `requestedProducts` (1..10 items) is validated server-side
+ *   before creation, and atomic `create()` prevents duplicate ID overwrites.
  */
 export async function submitQuoteRequest(
   input: QuoteFormDraftInput,
@@ -292,8 +297,8 @@ export async function submitQuoteRequest(
   const currentUserId = auth?.currentUser?.uid ?? null;
   const payload = buildValidatedQuotePayload(input, submissionMeta, currentUserId);
 
-  const db = getFirestoreDb();
-  if (!db) {
+  const functions = getFirebaseFunctions();
+  if (!functions) {
     throw new QuoteServiceError(
       'unconfigured',
       'Online quotation storage is currently unavailable because Firebase is not configured for this environment. Your entered details are still on screen—please contact our direct sales desk to place this inquiry.',
@@ -302,16 +307,13 @@ export async function submitQuoteRequest(
   }
 
   const documentPath = `${FIRESTORE_COLLECTIONS.QUOTATION_REQUESTS}/${payload.id}`;
-  const writeDocument: FirestoreQuotationRequestWrite = {
-    ...payload,
-    ...createAuditTimestamps(),
-  };
+  const submitCallable = httpsCallable<QuoteRequestPayload, SubmitQuotationRequestResponse>(
+    functions,
+    'submitQuotationRequest'
+  );
 
   try {
-    await withTimeout(
-      setDoc(getQuotationRequestDocRef(db, payload.id), writeDocument),
-      'reaching Firestore'
-    );
+    await withTimeout(submitCallable(payload), 'reaching quotation backend');
   } catch (error) {
     try {
       handleFirestoreError(error, OperationType.CREATE, documentPath, auth);
