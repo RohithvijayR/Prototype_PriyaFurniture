@@ -1,4 +1,10 @@
 import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
+import {
+  ReCaptchaEnterpriseProvider,
+  ReCaptchaV3Provider,
+  initializeAppCheck,
+  type AppCheck,
+} from 'firebase/app-check';
 import { Auth, getAuth } from 'firebase/auth';
 import {
   Firestore,
@@ -15,8 +21,15 @@ import {
 import { resolvedFirebaseConfig } from './config';
 
 const DEFAULT_FUNCTIONS_REGION = 'asia-south1';
+const APP_CHECK_PLACEHOLDER_MARKERS = new Set([
+  'your_recaptcha_site_key',
+  'your_app_check_site_key',
+  'placeholder',
+]);
 
 let cachedApp: FirebaseApp | null = null;
+let cachedAppCheck: AppCheck | null = null;
+let appCheckInitAttempted = false;
 let cachedDb: Firestore | null = null;
 let cachedAuth: Auth | null = null;
 let cachedFunctions: Functions | null = null;
@@ -28,6 +41,92 @@ export function getConfiguredFunctionsRegion(): string {
       ? String(import.meta.env.VITE_FIREBASE_FUNCTIONS_REGION ?? '').trim()
       : '';
   return configured || DEFAULT_FUNCTIONS_REGION;
+}
+
+function getConfiguredAppCheckSiteKey(): string {
+  if (typeof import.meta === 'undefined' || !import.meta.env) {
+    return '';
+  }
+  const raw = String(import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY ?? '').trim();
+  if (!raw || APP_CHECK_PLACEHOLDER_MARKERS.has(raw.toLowerCase())) {
+    return '';
+  }
+  return raw;
+}
+
+function getConfiguredAppCheckProvider(): 'recaptcha-v3' | 'recaptcha-enterprise' {
+  if (typeof import.meta === 'undefined' || !import.meta.env) {
+    return 'recaptcha-v3';
+  }
+  const raw = String(import.meta.env.VITE_FIREBASE_APP_CHECK_PROVIDER ?? '')
+    .trim()
+    .toLowerCase();
+  return raw === 'recaptcha-enterprise' ? 'recaptcha-enterprise' : 'recaptcha-v3';
+}
+
+function configureDevAppCheckDebugTokenIfAllowed(): void {
+  if (typeof window === 'undefined' || typeof import.meta === 'undefined' || !import.meta.env) {
+    return;
+  }
+  // Security safeguard: debug tokens are NEVER enabled in production builds.
+  if (!import.meta.env.DEV) {
+    return;
+  }
+  const rawDebugToken = String(import.meta.env.VITE_FIREBASE_APP_CHECK_DEBUG_TOKEN ?? '').trim();
+  if (!rawDebugToken || rawDebugToken.toLowerCase() === 'false') {
+    return;
+  }
+  const globalScope = window as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean };
+  globalScope.FIREBASE_APPCHECK_DEBUG_TOKEN =
+    rawDebugToken.toLowerCase() === 'true' ? true : rawDebugToken;
+}
+
+/**
+ * Safely initializes Firebase App Check once in browser contexts when
+ * `VITE_FIREBASE_APP_CHECK_SITE_KEY` is configured. Supports both reCAPTCHA v3
+ * (default) and reCAPTCHA Enterprise providers with automatic token refresh.
+ */
+export function getFirebaseAppCheck(): AppCheck | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  if (cachedAppCheck) {
+    return cachedAppCheck;
+  }
+  if (appCheckInitAttempted) {
+    return null;
+  }
+
+  const app = getFirebaseApp();
+  if (!app) {
+    return null;
+  }
+
+  const siteKey = getConfiguredAppCheckSiteKey();
+  if (!siteKey) {
+    return null;
+  }
+
+  appCheckInitAttempted = true;
+  try {
+    configureDevAppCheckDebugTokenIfAllowed();
+    const providerType = getConfiguredAppCheckProvider();
+    const provider =
+      providerType === 'recaptcha-enterprise'
+        ? new ReCaptchaEnterpriseProvider(siteKey)
+        : new ReCaptchaV3Provider(siteKey);
+
+    cachedAppCheck = initializeAppCheck(app, {
+      provider,
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch {
+    // Degrade safely without breaking storefront rendering; backend App Check enforcement
+    // remains the authoritative security boundary.
+    cachedAppCheck = null;
+  }
+
+  return cachedAppCheck;
 }
 
 export function getFirebaseApp(): FirebaseApp | null {
@@ -84,6 +183,10 @@ export function getFirebaseFunctions(): Functions | null {
     return null;
   }
 
+  // Ensure App Check is initialized prior to callable invocation so Firebase SDK
+  // automatically attaches the `X-Firebase-AppCheck` header on supported endpoints.
+  getFirebaseAppCheck();
+
   if (!cachedFunctions) {
     cachedFunctions = getFunctions(app, getConfiguredFunctionsRegion());
     const useEmulators =
@@ -117,6 +220,8 @@ export async function verifyFirestoreConnection(): Promise<void> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return;
   }
+
+  getFirebaseAppCheck();
 
   const db = getFirestoreDb();
   if (!db) return;

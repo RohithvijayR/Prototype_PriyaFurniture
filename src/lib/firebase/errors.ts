@@ -112,8 +112,20 @@ export function classifyQuoteSubmissionError(error: unknown): QuoteServiceError 
   if (normalized.includes('resource-exhausted') || normalized.includes('quota')) {
     return new QuoteServiceError(
       'quota-exceeded',
-      'The online quotation service has temporarily reached its daily capacity. Please try again shortly or call our direct sales desk.',
+      'Too many quotation requests have been submitted recently. Please wait a few minutes and try again, or contact our direct sales desk.',
       false
+    );
+  }
+
+  if (
+    normalized.includes('unauthenticated') ||
+    normalized.includes('app-check') ||
+    normalized.includes('appcheck')
+  ) {
+    return new QuoteServiceError(
+      'permission-denied',
+      'We could not verify this browser session automatically. Please refresh the page and try again, or contact our direct sales desk.',
+      true
     );
   }
 

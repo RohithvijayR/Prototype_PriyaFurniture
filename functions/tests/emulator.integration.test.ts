@@ -69,10 +69,25 @@ async function signInEmulatorRest(email: string, password: string): Promise<stri
   return json.idToken;
 }
 
+function makeEmulatorAppCheckToken(appId = '1:000000000000:web:emulator'): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: appId,
+      aud: [`projects/${PROJECT_ID}`],
+      iss: `https://firebaseappcheck.googleapis.com/${PROJECT_ID}`,
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    })
+  ).toString('base64url');
+  return `${header}.${payload}.emulator_signature`;
+}
+
 async function callCloudFunction<T = unknown>(
   functionName: string,
   data: unknown,
-  idToken?: string | null
+  idToken?: string | null,
+  options?: { appCheckToken?: string | null; forwardedFor?: string }
 ): Promise<CallableResponse<T>> {
   const functionsHost = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
   const url = `http://${functionsHost}/${PROJECT_ID}/${REGION}/${functionName}`;
@@ -81,6 +96,12 @@ async function callCloudFunction<T = unknown>(
   };
   if (idToken) {
     headers.Authorization = `Bearer ${idToken}`;
+  }
+  if (options?.appCheckToken) {
+    headers['X-Firebase-AppCheck'] = options.appCheckToken;
+  }
+  if (options?.forwardedFor) {
+    headers['X-Forwarded-For'] = options.forwardedFor;
   }
   const resp = await fetch(url, {
     method: 'POST',
@@ -578,6 +599,7 @@ async function runFullEmulatorIntegration(): Promise<void> {
       'staffAccess',
       'roleAuditLogs',
       'systemBootstrap',
+      'quotationRateLimits',
       'products',
       'categories',
       'settings',
@@ -699,13 +721,14 @@ async function runFullEmulatorIntegration(): Promise<void> {
       );
     });
 
-    await step('Authenticated & public /quotationRequests rules lock direct creates, preserve owner scoping, and block tampering', async () => {
+    await step('Authenticated & public /quotationRequests enforce App Check, rate limits, owner scoping, and duplicate protection', async () => {
       const custCred = await signInWithEmailAndPassword(
         clientAuth,
         'customer.emu@priyafurniture.test',
         TEST_PASSWORD
       );
       const custToken = await custCred.user.getIdToken(true);
+      const validAppCheckToken = makeEmulatorAppCheckToken();
 
       const custQrId = `qr_emu_cust_${runSuffix}`;
       await expectClientRuleDenied('Direct client CREATE on /quotationRequests', () =>
@@ -720,8 +743,83 @@ async function runFullEmulatorIntegration(): Promise<void> {
         custQrId,
         customerUser.uid
       );
-      const createResp = await callCloudFunction('submitQuotationRequest', draftPayload, custToken);
+
+      // 1. SEC-02: Missing App Check token MUST be rejected with UNAUTHENTICATED
+      const missingAppCheckResp = await callCloudFunction(
+        'submitQuotationRequest',
+        draftPayload,
+        custToken
+      );
+      assert.equal(
+        missingAppCheckResp.error?.status,
+        'UNAUTHENTICATED',
+        `Expected UNAUTHENTICATED without App Check token, got: ${JSON.stringify(missingAppCheckResp)}`
+      );
+
+      // 2. Authenticated submission WITH valid App Check token succeeds
+      const createResp = await callCloudFunction('submitQuotationRequest', draftPayload, custToken, {
+        appCheckToken: validAppCheckToken,
+        forwardedFor: '198.51.100.11',
+      });
       assert.equal(createResp.httpStatus, 200, `submitQuotationRequest failed: ${JSON.stringify(createResp)}`);
+
+      // 3. Duplicate ID submission is rejected with ALREADY_EXISTS
+      const dupResp = await callCloudFunction('submitQuotationRequest', draftPayload, custToken, {
+        appCheckToken: validAppCheckToken,
+        forwardedFor: '198.51.100.11',
+      });
+      assert.equal(dupResp.error?.status, 'ALREADY_EXISTS');
+
+      // 4. Invalid payload with valid App Check token still returns INVALID_ARGUMENT
+      const invalidResp = await callCloudFunction(
+        'submitQuotationRequest',
+        { ...draftPayload, id: `qr_emu_bad_${runSuffix}`, email: 'invalid-email' },
+        custToken,
+        {
+          appCheckToken: validAppCheckToken,
+          forwardedFor: '198.51.100.11',
+        }
+      );
+      assert.equal(invalidResp.error?.status, 'INVALID_ARGUMENT');
+
+      // 5. SEC-02: Anonymous submissions remain supported with valid App Check up to rate limit (3),
+      //    and excess submissions are rejected with RESOURCE_EXHAUSTED
+      const anonIp = '203.0.113.199';
+      for (let i = 1; i <= 3; i += 1) {
+        const anonId = `qr_emu_anon_${runSuffix}_${i}`;
+        const { createdAt: _ac, updatedAt: _au, ...anonDraft } = makeValidQuotationRequestPayload(
+          anonId,
+          null
+        );
+        const anonResp = await callCloudFunction('submitQuotationRequest', anonDraft, null, {
+          appCheckToken: validAppCheckToken,
+          forwardedFor: anonIp,
+        });
+        assert.equal(
+          anonResp.httpStatus,
+          200,
+          `Anonymous submission ${i} failed: ${JSON.stringify(anonResp)}`
+        );
+      }
+
+      const { createdAt: _xc, updatedAt: _xu, ...excessDraft } = makeValidQuotationRequestPayload(
+        `qr_emu_anon_${runSuffix}_4`,
+        null
+      );
+      const rateLimitedResp = await callCloudFunction('submitQuotationRequest', excessDraft, null, {
+        appCheckToken: validAppCheckToken,
+        forwardedFor: anonIp,
+      });
+      assert.equal(
+        rateLimitedResp.error?.status,
+        'RESOURCE_EXHAUSTED',
+        `Expected RESOURCE_EXHAUSTED on 4th anonymous submission, got: ${JSON.stringify(rateLimitedResp)}`
+      );
+      assert.equal(
+        String(rateLimitedResp.error?.message ?? '').includes(anonIp),
+        false,
+        'Rate-limit error message must not leak raw client IP'
+      );
 
       // Customer can read and list their own quotationRequests
       const ownDoc = await getDoc(doc(clientDb, 'quotationRequests', custQrId));
