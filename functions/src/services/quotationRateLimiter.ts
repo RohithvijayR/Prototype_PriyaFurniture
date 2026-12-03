@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
 import {
   FieldValue,
@@ -12,6 +12,17 @@ import {
 } from './quotationValidation';
 
 export const QUOTATION_REQUESTS_COLLECTION = 'quotationRequests';
+
+/**
+ * Backend-only Firestore collection storing fixed-window rate-limit state keyed by
+ * HMAC-SHA256 digests (never raw IPs or customer PII).
+ *
+ * OPERATIONAL REQUIREMENT: Configure a Firestore Time-to-Live (TTL) policy on collection
+ * group `quotationRateLimits`, field `expiresAt`, so expired rate-limit documents are
+ * automatically purged by Firestore without application-level cleanup writes:
+ *   gcloud firestore fields ttls update expiresAt \
+ *     --collection-group=quotationRateLimits --enable-ttl
+ */
 export const QUOTATION_RATE_LIMITS_COLLECTION = 'quotationRateLimits';
 
 export const DEFAULT_QUOTATION_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
@@ -22,7 +33,55 @@ export const DEFAULT_QUOTATION_FALLBACK_MAX_PER_WINDOW = 2;
 export const DEFAULT_QUOTATION_RECORD_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 export const DEFAULT_QUOTATION_MAX_PAYLOAD_BYTES = 32 * 1024; // 32 KiB
 export const DEFAULT_MAX_LOCAL_TRACKED_KEYS = 1000;
+export const DEFAULT_TRUSTED_PROXY_HOPS = 1; // Google Front End (GFE) -> Cloud Run / Functions v2
+
+export const MIN_PRODUCTION_SALT_LENGTH = 32;
+export const MIN_PRODUCTION_SALT_UNIQUE_CHARS = 10;
+export const MIN_PRODUCTION_SALT_ENTROPY_BITS = 100;
+
+const MIN_WINDOW_MS = 10_000;
+const MAX_WINDOW_MS = 24 * 60 * 60 * 1000;
+const MIN_ANON_MAX = 1;
+const MAX_ANON_MAX = 100;
+const MIN_AUTH_MAX = 1;
+const MAX_AUTH_MAX = 100;
+const MIN_AUTH_IP_MAX = 1;
+const MAX_AUTH_IP_MAX = 200;
+const MIN_FALLBACK_MAX = 1;
+const MAX_FALLBACK_MAX = 50;
+const MIN_PAYLOAD_BYTES = 4 * 1024;
+const MAX_PAYLOAD_BYTES = 128 * 1024;
+const MIN_TRUSTED_PROXY_HOPS = 1;
+const MAX_TRUSTED_PROXY_HOPS = 5;
+const MAX_XFF_HEADER_LENGTH = 4096;
 const HTTP_ENVELOPE_MARGIN_BYTES = 8 * 1024; // Room for callable `{ "data": ... }` wrapper
+const MAX_CLOCK_SKEW_TOLERANCE_MS = 60_000; // Tolerate minor NTP drift across Cloud Run instances
+
+const WEAK_SALT_SUBSTRINGS = [
+  'placeholder',
+  'changeme',
+  'replace_me',
+  'replace-me',
+  'your_',
+  'default',
+  'example',
+  'priya-furniture',
+  'test-salt',
+  'dev-salt',
+  'secret',
+  'password',
+  '123456',
+  'abcdef',
+];
+
+let isolatedDevEphemeralSalt: string | null = null;
+
+function getIsolatedDevEphemeralSalt(): string {
+  if (!isolatedDevEphemeralSalt) {
+    isolatedDevEphemeralSalt = randomBytes(32).toString('hex');
+  }
+  return isolatedDevEphemeralSalt;
+}
 
 export type RateLimitBucketKind =
   | 'authenticated_uid'
@@ -39,6 +98,7 @@ export interface QuotationRateLimitConfig {
   recordTtlMs: number;
   maxPayloadBytes: number;
   maxLocalTrackedKeys: number;
+  trustedProxyHops: number;
   salt: string;
 }
 
@@ -84,6 +144,17 @@ export type QuotationSubmissionErrorCode =
   | 'PERMISSION_DENIED'
   | 'INTERNAL';
 
+/**
+ * Thrown when rate-limit configuration or the production HMAC salt fails validation.
+ * Error messages NEVER include raw secret values.
+ */
+export class QuotationConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'QuotationConfigurationError';
+  }
+}
+
 export class QuotationSubmissionError extends Error {
   readonly code: QuotationSubmissionErrorCode;
   readonly reasonCode?: string;
@@ -127,78 +198,303 @@ export interface QuotationSubmissionStorePort {
   }): Promise<AtomicQuotationCommitOutcome>;
 }
 
-function parseBoundedInt(
+/**
+ * Determines whether the runtime must enforce strict production security invariants.
+ *
+ * - Deployed Cloud Functions v2 / Cloud Run containers ALWAYS set `K_SERVICE`; when
+ *   present, production mode is forced unconditionally (cannot be bypassed by stray
+ *   `NODE_ENV=test` or `FUNCTIONS_EMULATOR=true` env vars).
+ * - Outside Cloud Run, defaults to production (fail-closed) unless explicitly running
+ *   in the local Firebase Functions Emulator (`FUNCTIONS_EMULATOR=true`) or test runner
+ *   (`NODE_ENV=test`).
+ */
+export function isProductionRuntime(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  if (typeof env.K_SERVICE === 'string' && env.K_SERVICE.trim().length > 0) {
+    return true;
+  }
+  const isEmulator = env.FUNCTIONS_EMULATOR === 'true';
+  const isTest = env.NODE_ENV === 'test';
+  return !(isEmulator || isTest);
+}
+
+function computeTotalShannonEntropyBits(value: string): number {
+  const counts = new Map<string, number>();
+  for (const ch of value) {
+    counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  }
+  const len = value.length;
+  let bitsPerChar = 0;
+  for (const count of counts.values()) {
+    const p = count / len;
+    bitsPerChar -= p * Math.log2(p);
+  }
+  return bitsPerChar * len;
+}
+
+function isPeriodicRepetition(value: string): boolean {
+  if (value.length < 2) {
+    return true;
+  }
+  return (value + value).slice(1, -1).includes(value);
+}
+
+/**
+ * Strictly validates `QUOTATION_RATE_LIMIT_SALT` cryptographic strength.
+ * Never embeds or echoes the candidate secret in thrown error messages.
+ */
+export function validateRateLimitSalt(rawSalt: string | undefined): string {
+  if (typeof rawSalt !== 'string') {
+    throw new QuotationConfigurationError(
+      'QUOTATION_RATE_LIMIT_SALT is required and must be a high-entropy secret string.'
+    );
+  }
+
+  const trimmed = rawSalt.trim();
+  if (trimmed.length < MIN_PRODUCTION_SALT_LENGTH) {
+    throw new QuotationConfigurationError(
+      `QUOTATION_RATE_LIMIT_SALT must be at least ${MIN_PRODUCTION_SALT_LENGTH} characters long.`
+    );
+  }
+
+  const lower = trimmed.toLowerCase();
+  for (const marker of WEAK_SALT_SUBSTRINGS) {
+    if (lower.includes(marker)) {
+      throw new QuotationConfigurationError(
+        'QUOTATION_RATE_LIMIT_SALT contains a disallowed placeholder or predictable marker.'
+      );
+    }
+  }
+
+  if (isPeriodicRepetition(trimmed)) {
+    throw new QuotationConfigurationError(
+      'QUOTATION_RATE_LIMIT_SALT fails entropy validation due to repetitive structure.'
+    );
+  }
+
+  const uniqueCharCount = new Set(trimmed).size;
+  if (uniqueCharCount < MIN_PRODUCTION_SALT_UNIQUE_CHARS) {
+    throw new QuotationConfigurationError(
+      'QUOTATION_RATE_LIMIT_SALT has insufficient character diversity.'
+    );
+  }
+
+  const entropyBits = computeTotalShannonEntropyBits(trimmed);
+  if (entropyBits < MIN_PRODUCTION_SALT_ENTROPY_BITS) {
+    throw new QuotationConfigurationError(
+      'QUOTATION_RATE_LIMIT_SALT has insufficient cryptographic entropy.'
+    );
+  }
+
+  return trimmed;
+}
+
+function parseStrictBoundedInt(
+  envName: string,
   rawValue: string | undefined,
   fallback: number,
   min: number,
   max: number
 ): number {
-  if (typeof rawValue !== 'string' || rawValue.trim().length === 0) {
+  if (rawValue === undefined || rawValue.trim().length === 0) {
     return fallback;
   }
-  const parsed = Number.parseInt(rawValue.trim(), 10);
-  if (!Number.isSafeInteger(parsed)) {
-    return fallback;
+  const trimmed = rawValue.trim();
+  if (!/^-?\d+$/.test(trimmed)) {
+    throw new QuotationConfigurationError(
+      `Invalid integer configuration for ${envName}; must be an integer between ${min} and ${max}.`
+    );
   }
-  return Math.min(Math.max(parsed, min), max);
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
+    throw new QuotationConfigurationError(
+      `Out-of-range configuration for ${envName}; must be between ${min} and ${max}.`
+    );
+  }
+  return parsed;
+}
+
+function assertPositiveIntInRange(
+  fieldName: string,
+  value: number,
+  min: number,
+  max: number
+): void {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) {
+    throw new QuotationConfigurationError(
+      `Invalid quotation rate-limit configuration for ${fieldName}; expected integer in [${min}, ${max}].`
+    );
+  }
+}
+
+/**
+ * Validates a resolved `QuotationRateLimitConfig` so misconfiguration can never
+ * silently disable rate limiting or weaken cryptographic salt requirements.
+ */
+export function assertValidQuotationRateLimitConfig(
+  config: QuotationRateLimitConfig,
+  enforceStrictSalt: boolean
+): void {
+  assertPositiveIntInRange('windowMs', config.windowMs, MIN_WINDOW_MS, MAX_WINDOW_MS);
+  assertPositiveIntInRange(
+    'anonymousMaxPerWindow',
+    config.anonymousMaxPerWindow,
+    MIN_ANON_MAX,
+    MAX_ANON_MAX
+  );
+  assertPositiveIntInRange(
+    'authenticatedMaxPerWindow',
+    config.authenticatedMaxPerWindow,
+    MIN_AUTH_MAX,
+    MAX_AUTH_MAX
+  );
+  assertPositiveIntInRange(
+    'authenticatedNetworkMaxPerWindow',
+    config.authenticatedNetworkMaxPerWindow,
+    MIN_AUTH_IP_MAX,
+    MAX_AUTH_IP_MAX
+  );
+  assertPositiveIntInRange(
+    'fallbackMaxPerWindow',
+    config.fallbackMaxPerWindow,
+    MIN_FALLBACK_MAX,
+    MAX_FALLBACK_MAX
+  );
+  assertPositiveIntInRange(
+    'recordTtlMs',
+    config.recordTtlMs,
+    MIN_WINDOW_MS,
+    30 * 24 * 60 * 60 * 1000
+  );
+  assertPositiveIntInRange(
+    'maxPayloadBytes',
+    config.maxPayloadBytes,
+    MIN_PAYLOAD_BYTES,
+    MAX_PAYLOAD_BYTES
+  );
+  assertPositiveIntInRange('maxLocalTrackedKeys', config.maxLocalTrackedKeys, 1, 50_000);
+  assertPositiveIntInRange(
+    'trustedProxyHops',
+    config.trustedProxyHops,
+    MIN_TRUSTED_PROXY_HOPS,
+    MAX_TRUSTED_PROXY_HOPS
+  );
+
+  if (enforceStrictSalt) {
+    validateRateLimitSalt(config.salt);
+  } else if (typeof config.salt !== 'string' || config.salt.trim().length < 16) {
+    throw new QuotationConfigurationError(
+      'Quotation rate-limit salt must be a non-empty string of at least 16 characters.'
+    );
+  }
 }
 
 /**
  * Loads configurable quotation rate-limit and payload-size safeguards from environment variables.
- * All bounds are clamped to safe operating ranges so misconfiguration cannot disable limits.
+ *
+ * Security invariants:
+ * - Explicitly malformed or out-of-range numeric env vars fail closed (`QuotationConfigurationError`)
+ *   rather than silently disabling rate limiting.
+ * - In production (`isProductionRuntime(env) === true`), `QUOTATION_RATE_LIMIT_SALT` is strictly
+ *   required and validated for cryptographic entropy; no predictable fallback salt exists.
+ * - In isolated local emulator/test environments (`FUNCTIONS_EMULATOR=true` or `NODE_ENV=test`
+ *   without `K_SERVICE`), an ephemeral per-process 256-bit random salt is generated if unset.
  */
 export function loadQuotationRateLimitConfig(
   env: Record<string, string | undefined> = process.env
 ): QuotationRateLimitConfig {
-  const configuredSalt = env.QUOTATION_RATE_LIMIT_SALT?.trim();
-  const projectHint =
-    env.GCLOUD_PROJECT?.trim() ||
-    env.GOOGLE_CLOUD_PROJECT?.trim() ||
-    'priya-furniture-default';
+  const production = isProductionRuntime(env);
+  const rawSalt = env.QUOTATION_RATE_LIMIT_SALT;
+  const hasExplicitSalt = typeof rawSalt === 'string' && rawSalt.trim().length > 0;
 
-  return {
-    windowMs: parseBoundedInt(
+  let salt: string;
+  if (production) {
+    salt = validateRateLimitSalt(rawSalt);
+  } else if (hasExplicitSalt) {
+    salt = validateRateLimitSalt(rawSalt);
+  } else {
+    salt = getIsolatedDevEphemeralSalt();
+  }
+
+  const config: QuotationRateLimitConfig = {
+    windowMs: parseStrictBoundedInt(
+      'QUOTATION_RATE_LIMIT_WINDOW_MS',
       env.QUOTATION_RATE_LIMIT_WINDOW_MS,
       DEFAULT_QUOTATION_RATE_LIMIT_WINDOW_MS,
-      10_000,
-      24 * 60 * 60 * 1000
+      MIN_WINDOW_MS,
+      MAX_WINDOW_MS
     ),
-    anonymousMaxPerWindow: parseBoundedInt(
+    anonymousMaxPerWindow: parseStrictBoundedInt(
+      'QUOTATION_RATE_LIMIT_ANON_MAX',
       env.QUOTATION_RATE_LIMIT_ANON_MAX,
       DEFAULT_QUOTATION_ANON_MAX_PER_WINDOW,
-      1,
-      100
+      MIN_ANON_MAX,
+      MAX_ANON_MAX
     ),
-    authenticatedMaxPerWindow: parseBoundedInt(
+    authenticatedMaxPerWindow: parseStrictBoundedInt(
+      'QUOTATION_RATE_LIMIT_AUTH_MAX',
       env.QUOTATION_RATE_LIMIT_AUTH_MAX,
       DEFAULT_QUOTATION_AUTH_MAX_PER_WINDOW,
-      1,
-      100
+      MIN_AUTH_MAX,
+      MAX_AUTH_MAX
     ),
-    authenticatedNetworkMaxPerWindow: parseBoundedInt(
+    authenticatedNetworkMaxPerWindow: parseStrictBoundedInt(
+      'QUOTATION_RATE_LIMIT_AUTH_IP_MAX',
       env.QUOTATION_RATE_LIMIT_AUTH_IP_MAX,
       DEFAULT_QUOTATION_AUTH_IP_MAX_PER_WINDOW,
-      1,
-      200
+      MIN_AUTH_IP_MAX,
+      MAX_AUTH_IP_MAX
     ),
-    fallbackMaxPerWindow: parseBoundedInt(
+    fallbackMaxPerWindow: parseStrictBoundedInt(
+      'QUOTATION_RATE_LIMIT_FALLBACK_MAX',
       env.QUOTATION_RATE_LIMIT_FALLBACK_MAX,
       DEFAULT_QUOTATION_FALLBACK_MAX_PER_WINDOW,
-      1,
-      50
+      MIN_FALLBACK_MAX,
+      MAX_FALLBACK_MAX
     ),
     recordTtlMs: DEFAULT_QUOTATION_RECORD_TTL_MS,
-    maxPayloadBytes: parseBoundedInt(
+    maxPayloadBytes: parseStrictBoundedInt(
+      'QUOTATION_MAX_PAYLOAD_BYTES',
       env.QUOTATION_MAX_PAYLOAD_BYTES,
       DEFAULT_QUOTATION_MAX_PAYLOAD_BYTES,
-      4 * 1024,
-      128 * 1024
+      MIN_PAYLOAD_BYTES,
+      MAX_PAYLOAD_BYTES
     ),
     maxLocalTrackedKeys: DEFAULT_MAX_LOCAL_TRACKED_KEYS,
-    salt: configuredSalt && configuredSalt.length >= 8
-      ? configuredSalt
-      : `priya-furniture-quotation-rl-v1:${projectHint}`,
+    trustedProxyHops: parseStrictBoundedInt(
+      'QUOTATION_TRUSTED_PROXY_HOPS',
+      env.QUOTATION_TRUSTED_PROXY_HOPS,
+      DEFAULT_TRUSTED_PROXY_HOPS,
+      MIN_TRUSTED_PROXY_HOPS,
+      MAX_TRUSTED_PROXY_HOPS
+    ),
+    salt,
   };
+
+  assertValidQuotationRateLimitConfig(config, production);
+  return config;
+}
+
+function canonicalizeIpv6(ipv6: string): string | null {
+  try {
+    const parsed = new URL(`http://[${ipv6}]/`).hostname;
+    if (!parsed.startsWith('[') || !parsed.endsWith(']')) {
+      return null;
+    }
+    const inner = parsed.slice(1, -1).toLowerCase();
+    // Convert hex-form IPv4-mapped IPv6 (`::ffff:cb00:7105`) to dotted IPv4 (`203.0.113.5`)
+    const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner);
+    if (mappedHex) {
+      const hi = Number.parseInt(mappedHex[1], 16);
+      const lo = Number.parseInt(mappedHex[2], 16);
+      const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+      return isIP(ipv4) === 4 ? ipv4 : null;
+    }
+    return isIP(inner) === 6 ? inner : null;
+  } catch {
+    return null;
+  }
 }
 
 function normalizeIpAddress(raw: string | undefined | null): string | null {
@@ -206,58 +502,132 @@ function normalizeIpAddress(raw: string | undefined | null): string | null {
     return null;
   }
   let candidate = raw.trim();
-  if (!candidate) {
+  if (!candidate || candidate.length > 64 || /\s/.test(candidate)) {
     return null;
   }
+
   // Strip IPv6 brackets and optional port (e.g., "[2001:db8::1]:1234" or "1.2.3.4:5678")
   if (candidate.startsWith('[')) {
     const closeBracket = candidate.indexOf(']');
-    if (closeBracket > 1) {
-      candidate = candidate.slice(1, closeBracket);
+    if (closeBracket <= 1) {
+      return null;
     }
-  } else if (candidate.includes('.') && candidate.includes(':') && !candidate.startsWith('::ffff:')) {
+    const trailing = candidate.slice(closeBracket + 1);
+    if (trailing.length > 0 && !/^:\d{1,5}$/.test(trailing)) {
+      return null;
+    }
+    candidate = candidate.slice(1, closeBracket);
+  } else if (candidate.includes('.') && candidate.includes(':') && !candidate.toLowerCase().startsWith('::ffff:')) {
     const lastColon = candidate.lastIndexOf(':');
+    const portPart = candidate.slice(lastColon + 1);
+    if (!/^\d{1,5}$/.test(portPart)) {
+      return null;
+    }
     candidate = candidate.slice(0, lastColon);
   }
-  if (candidate.toLowerCase().startsWith('::ffff:')) {
-    candidate = candidate.slice(7);
+
+  const lower = candidate.toLowerCase();
+  if (lower.startsWith('::ffff:')) {
+    const v4Candidate = lower.slice(7);
+    if (isIP(v4Candidate) === 4) {
+      return v4Candidate;
+    }
   }
-  candidate = candidate.toLowerCase();
-  return isIP(candidate) !== 0 ? candidate : null;
+
+  const ipVersion = isIP(lower);
+  if (ipVersion === 4) {
+    return lower;
+  }
+  if (ipVersion === 6) {
+    return canonicalizeIpv6(lower);
+  }
+  return null;
+}
+
+function collectXForwardedForHeaderValues(
+  headers: Record<string, string | string[] | undefined>
+): string[] {
+  const values: string[] = [];
+  for (const [key, val] of Object.entries(headers)) {
+    if (key.toLowerCase() !== 'x-forwarded-for' || val === undefined) {
+      continue;
+    }
+    if (Array.isArray(val)) {
+      for (const item of val) {
+        if (typeof item === 'string') {
+          values.push(item);
+        }
+      }
+    } else if (typeof val === 'string') {
+      values.push(val);
+    }
+  }
+  return values;
 }
 
 /**
- * Extracts a server-observed client IP address from Cloud Functions v2 / Cloud Run requests.
+ * Extracts a server-observed client IP address for Firebase Cloud Functions v2 / Cloud Run.
  *
- * Behind Google Front End (GFE), client-supplied `X-Forwarded-For` values appear at the start
- * of the header while the GFE-observed peer IP is appended at the rightmost position. Reading
- * the rightmost valid IP prevents trivial header-prepending bypasses.
+ * Trusted proxy semantics:
+ * 1. Google Front End (GFE) appends the observed peer IP to the rightmost position of
+ *    `X-Forwarded-For` (`trustedProxyHops = 1` for direct `cloudfunctions.net` / Cloud Run).
+ *    Client-spoofed values appear to the left of GFE's entry.
+ * 2. Because Google Cloud Functions Framework configures Express with `trust proxy = true`,
+ *    `rawRequest.ip` returns the LEFTMOST (client-spoofable) `X-Forwarded-For` entry and is
+ *    therefore NEVER trusted when `X-Forwarded-For` is present.
+ * 3. Spoofable non-GFE headers (`X-Real-IP`, `Forwarded`, `CF-Connecting-IP`, `True-Client-IP`,
+ *    `Fastly-Client-IP`, `Client-IP`) are completely ignored.
+ * 4. When `X-Forwarded-For` is present, ONLY the exact trusted slot
+ *    `entries[entries.length - trustedProxyHops]` is inspected. If that slot is missing,
+ *    malformed, or the header exceeds `MAX_XFF_HEADER_LENGTH`, we NEVER walk left into
+ *    untrusted entries — we return `null` so the caller fails closed into the bounded
+ *    `anonymous_fallback` rate-limit bucket.
+ * 5. When `X-Forwarded-For` is absent (direct socket connection / local tests), prefer the
+ *    kernel-observed `rawRequest.socket.remoteAddress`, falling back to `rawRequest.ip`
+ *    only when no socket address exists.
  */
-export function extractTrustedClientIp(rawRequest?: RawHttpRequestLike): string | null {
+export function extractTrustedClientIp(
+  rawRequest?: RawHttpRequestLike,
+  trustedProxyHops: number = DEFAULT_TRUSTED_PROXY_HOPS
+): string | null {
   if (!rawRequest) {
     return null;
   }
 
+  const safeHops =
+    Number.isSafeInteger(trustedProxyHops) &&
+    trustedProxyHops >= MIN_TRUSTED_PROXY_HOPS &&
+    trustedProxyHops <= MAX_TRUSTED_PROXY_HOPS
+      ? trustedProxyHops
+      : DEFAULT_TRUSTED_PROXY_HOPS;
+
   const headers = rawRequest.headers ?? {};
-  const xffRaw = headers['x-forwarded-for'] ?? headers['X-Forwarded-For'];
-  const xffCombined = Array.isArray(xffRaw) ? xffRaw.join(',') : xffRaw;
+  const xffValues = collectXForwardedForHeaderValues(headers);
 
-  if (typeof xffCombined === 'string' && xffCombined.trim().length > 0) {
-    const parts = xffCombined.split(',');
-    for (let i = parts.length - 1; i >= 0; i -= 1) {
-      const normalized = normalizeIpAddress(parts[i]);
-      if (normalized) {
-        return normalized;
-      }
+  if (xffValues.length > 0) {
+    const combined = xffValues.join(',');
+    if (combined.length > MAX_XFF_HEADER_LENGTH) {
+      return null;
     }
+
+    const entries = combined.split(',');
+    const targetIndex = entries.length - safeHops;
+    if (targetIndex < 0 || targetIndex >= entries.length) {
+      return null;
+    }
+
+    // Strictly inspect ONLY the exact trusted proxy-appended slot.
+    // Never walk left into client-controlled entries if the trusted slot is invalid.
+    return normalizeIpAddress(entries[targetIndex]);
   }
 
-  const expressIp = normalizeIpAddress(rawRequest.ip);
-  if (expressIp) {
-    return expressIp;
+  const socketIp = normalizeIpAddress(rawRequest.socket?.remoteAddress);
+  if (socketIp) {
+    return socketIp;
   }
 
-  return normalizeIpAddress(rawRequest.socket?.remoteAddress);
+  // Only reached when no X-Forwarded-For header exists and no socket address is populated.
+  return normalizeIpAddress(rawRequest.ip);
 }
 
 function hashIdentityKey(salt: string, domain: string, rawIdentity: string): string {
@@ -316,7 +686,7 @@ export function deriveRateLimitTargets(
     ];
   }
 
-  // Fail closed when an anonymous request has no extractable IP address.
+  // Fail closed when an anonymous request has no safely established client IP address.
   return [
     {
       docId: 'anon_fallback_shared',
@@ -434,12 +804,64 @@ export function assertQuotationPayloadSize(
 }
 
 /**
+ * Pure window evaluation helper shared by the Firestore transaction and tests.
+ *
+ * Tolerates minor cross-instance NTP clock skew (`MAX_CLOCK_SKEW_TOLERANCE_MS`) without
+ * resetting active counters, while guarding against corrupted far-future `windowEndsAtMs` values.
+ */
+export function evaluateRateLimitWindowState(params: {
+  existingCount: number;
+  existingStartMs: number;
+  existingEndMs: number;
+  maxRequests: number;
+  windowMs: number;
+  nowMs: number;
+}):
+  | { allowed: false; resetAtMs: number }
+  | { allowed: true; nextCount: number; windowStartedAtMs: number; windowEndsAtMs: number } {
+  const { existingCount, existingStartMs, existingEndMs, maxRequests, windowMs, nowMs } = params;
+
+  const isSaneEndMs =
+    existingEndMs > nowMs &&
+    existingEndMs <= nowMs + windowMs + MAX_CLOCK_SKEW_TOLERANCE_MS;
+  const withinActiveWindow = existingCount > 0 && isSaneEndMs;
+
+  if (withinActiveWindow && existingCount >= maxRequests) {
+    return { allowed: false, resetAtMs: existingEndMs };
+  }
+
+  return {
+    allowed: true,
+    nextCount: withinActiveWindow ? existingCount + 1 : 1,
+    windowStartedAtMs: withinActiveWindow && existingStartMs > 0 ? existingStartMs : nowMs,
+    windowEndsAtMs: withinActiveWindow ? existingEndMs : nowMs + windowMs,
+  };
+}
+
+function isFirestoreAlreadyExistsError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const code = 'code' in error ? (error as { code?: unknown }).code : undefined;
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return (
+    code === 6 ||
+    code === 'already-exists' ||
+    code === 'ALREADY_EXISTS' ||
+    message.includes('already exists')
+  );
+}
+
+/**
  * Firestore-backed transactional store combining atomic rate-limit enforcement with
  * atomic `/quotationRequests/{id}` creation (`tx.create`).
  *
  * Guarantees:
+ * - All reads (`tx.get`) occur before all writes (`tx.set`, `tx.create`) and all mutable state
+ *   is scoped inside the transaction callback so Firestore contention retries are strictly idempotent.
  * - No race-condition bypasses across concurrent requests or multiple Cloud Run instances.
  * - Zero Firestore writes on rate-limited rejections or duplicate ID collisions.
+ * - Partial multi-target rejection (e.g., UID allowed but shared IP over limit) performs 0 writes.
  * - Deterministic per-identity document IDs + `expiresAt` TTL timestamp prevent unbounded doc growth.
  * - Zero raw IP addresses or customer PII stored inside `/quotationRateLimits`.
  */
@@ -489,27 +911,31 @@ export function createFirestoreQuotationStorePort(
               ? data.windowEndsAtMs
               : 0;
 
-          const withinActiveWindow = existingEndMs > nowMs && existingStartMs <= nowMs;
-          if (withinActiveWindow && existingCount >= target.maxRequests) {
-            // Zero Firestore writes when already rate-limited.
+          const evaluation = evaluateRateLimitWindowState({
+            existingCount,
+            existingStartMs,
+            existingEndMs,
+            maxRequests: target.maxRequests,
+            windowMs,
+            nowMs,
+          });
+
+          if (!evaluation.allowed) {
+            // Zero Firestore writes when any bucket is already rate-limited.
             return {
               status: 'rate_limited',
               bucketKind: target.kind,
               docId: target.docId,
-              resetAtMs: existingEndMs,
+              resetAtMs: evaluation.resetAtMs,
             } as const;
           }
-
-          const nextCount = withinActiveWindow ? existingCount + 1 : 1;
-          const windowStartedAtMs = withinActiveWindow ? existingStartMs : nowMs;
-          const windowEndsAtMs = withinActiveWindow ? existingEndMs : nowMs + windowMs;
 
           pendingWrites.push({
             ref: rateLimitRefs[i],
             target,
-            count: nextCount,
-            windowStartedAtMs,
-            windowEndsAtMs,
+            count: evaluation.nextCount,
+            windowStartedAtMs: evaluation.windowStartedAtMs,
+            windowEndsAtMs: evaluation.windowEndsAtMs,
           });
         }
 
@@ -569,6 +995,7 @@ export class QuotationSubmissionService {
 
   constructor(private readonly deps: QuotationSubmissionServiceDeps) {
     this.config = deps.config ?? loadQuotationRateLimitConfig();
+    assertValidQuotationRateLimitConfig(this.config, isProductionRuntime());
     this.localBlockCache =
       deps.localBlockCache ?? new LocalRateLimitBlockCache(this.config.maxLocalTrackedKeys);
     this.now = deps.now ?? (() => new Date());
@@ -593,7 +1020,7 @@ export class QuotationSubmissionService {
     const now = this.now();
     const nowMs = now.getTime();
     const isAuthenticated = Boolean(context.authenticatedUid);
-    const clientIp = extractTrustedClientIp(context.rawRequest);
+    const clientIp = extractTrustedClientIp(context.rawRequest, this.config.trustedProxyHops);
     const targets = deriveRateLimitTargets(context.authenticatedUid, clientIp, this.config);
 
     // 1. Instance-local fast-path rejection for keys already known to be blocked in this window.
@@ -663,7 +1090,20 @@ export class QuotationSubmissionService {
         recordTtlMs: this.config.recordTtlMs,
         now,
       });
-    } catch {
+    } catch (error) {
+      if (isFirestoreAlreadyExistsError(error)) {
+        this.emitOperationalLog({
+          event: 'quotation_submission_duplicate',
+          source: 'firestore_transaction',
+          isAuthenticated,
+          hasAppCheck: context.hasAppCheck,
+          timestampIso: now.toISOString(),
+        });
+        throw new QuotationSubmissionError(
+          'ALREADY_EXISTS',
+          'A quotation request with this identifier has already been submitted.'
+        );
+      }
       this.emitOperationalLog({
         event: 'quotation_submission_store_error',
         source: 'firestore_transaction',

@@ -1,30 +1,36 @@
 /**
- * SEC-02 Comprehensive Unit Test Suite: Public Quotation Submission Abuse Protection
+ * SEC-02 Comprehensive Unit & Regression Test Suite: Public Quotation Submission Abuse Protection
  *
  * Tests:
- *  - Anonymous rate limiting (boundary, rejection, local block cache 0-read/0-write short-circuit)
- *  - Window expiry & fixed document ID reuse (no unbounded tracking doc growth)
- *  - Server-side identity extraction & X-Forwarded-For spoofing resistance
- *  - Client payload field isolation (changing email/phone/id cannot bypass IP limit)
- *  - Fail-closed fallback bucket when IP is unavailable
- *  - Authenticated customer UID limits & multi-account IP Sybil backstop
- *  - Transactional concurrency (no race-condition bypass under parallel burst)
- *  - Duplicate ID protection without wasting rate-limit quota
- *  - Payload byte-size guard & schema validation without touching store
- *  - Transient store failure handling (does not falsely block caller)
- *  - Privacy guarantees (zero raw IPs or customer PII in store docs, logs, or errors)
- *  - Config clamping safety
+ *  - HMAC salt cryptographic entropy, fail-closed production initialization, K_SERVICE enforcement,
+ *    isolated dev/test ephemeral salt, and zero secret exposure in errors
+ *  - Adversarial trusted client IP extraction (spoofed/malformed/trailing-empty/oversized/multi-value
+ *    X-Forwarded-For, multi-hop trusted proxies, ignored untrusted headers, Express req.ip bypass
+ *    protection, IPv6 & IPv4-mapped IPv6 canonicalization, and fail-closed fallback bucket)
+ *  - Anonymous & authenticated rate limiting, local block cache 0-read/0-write short-circuiting,
+ *    window expiry & fixed doc ID reuse, and single-IP Sybil backstop
+ *  - Transactional atomicity under concurrency (unique burst & duplicate-ID burst), partial
+ *    multi-target rejection (0 writes), cross-instance NTP clock-skew resilience, corrupted
+ *    timestamp recovery, and contention-retry idempotency
+ *  - Payload byte-size guard & strict schema validation without touching store
+ *  - Transient store failure handling & privacy guarantees (zero raw IPs or PII)
+ *  - Fail-closed operational configuration validation (malformed env vars cannot disable limits)
  *
  * Run with: ./functions/node_modules/.bin/tsx functions/tests/quotationAbuseProtection.test.ts
  */
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import {
   LocalRateLimitBlockCache,
+  QuotationConfigurationError,
   QuotationSubmissionError,
   QuotationSubmissionService,
   deriveRateLimitTargets,
+  evaluateRateLimitWindowState,
   extractTrustedClientIp,
+  isProductionRuntime,
   loadQuotationRateLimitConfig,
+  validateRateLimitSalt,
   type AtomicQuotationCommitOutcome,
   type QuotationOperationalLogEvent,
   type QuotationRateLimitConfig,
@@ -44,7 +50,7 @@ interface StoredRateLimitDoc {
 
 /**
  * In-memory transactional store faithfully simulating Firestore's serialized
- * transaction lock semantics, read/write counters, and injectable outages.
+ * transaction lock semantics, contention retries, read/write counters, and injectable outages.
  */
 class InMemoryTransactionalQuotationStore implements QuotationSubmissionStorePort {
   readonly quotations = new Map<string, ValidatedQuotationRequestDraft>();
@@ -52,6 +58,7 @@ class InMemoryTransactionalQuotationStore implements QuotationSubmissionStorePor
   readCount = 0;
   writeCount = 0;
   failNextTransaction = false;
+  simulateContentionRetries = 0;
 
   private txChain: Promise<unknown> = Promise.resolve();
 
@@ -62,75 +69,84 @@ class InMemoryTransactionalQuotationStore implements QuotationSubmissionStorePor
     recordTtlMs: number;
     now: Date;
   }): Promise<AtomicQuotationCommitOutcome> {
-    // Serialize transactions sequentially just like Firestore pessimistic/optimistic tx retries
     const run = async (): Promise<AtomicQuotationCommitOutcome> => {
       if (this.failNextTransaction) {
         this.failNextTransaction = false;
         throw new Error('Simulated Firestore transaction unavailable');
       }
 
-      const nowMs = params.now.getTime();
-      const pendingUpdates: Array<{ docId: string; record: StoredRateLimitDoc }> = [];
+      const executeAttempt = async (): Promise<AtomicQuotationCommitOutcome> => {
+        const nowMs = params.now.getTime();
+        const pendingUpdates: Array<{ docId: string; record: StoredRateLimitDoc }> = [];
 
-      for (const target of params.targets) {
-        this.readCount += 1;
-        const existing = this.rateLimits.get(target.docId);
-        const withinActiveWindow =
-          existing !== undefined &&
-          existing.windowEndsAtMs > nowMs &&
-          existing.windowStartedAtMs <= nowMs;
+        for (const target of params.targets) {
+          this.readCount += 1;
+          const existing = this.rateLimits.get(target.docId);
+          const evaluation = evaluateRateLimitWindowState({
+            existingCount: existing?.count ?? 0,
+            existingStartMs: existing?.windowStartedAtMs ?? 0,
+            existingEndMs: existing?.windowEndsAtMs ?? 0,
+            maxRequests: target.maxRequests,
+            windowMs: params.windowMs,
+            nowMs,
+          });
 
-        if (withinActiveWindow && existing.count >= target.maxRequests) {
-          // Zero writes when already rate-limited!
-          return {
-            status: 'rate_limited',
-            bucketKind: target.kind,
+          if (!evaluation.allowed) {
+            // Zero writes when already rate-limited!
+            return {
+              status: 'rate_limited',
+              bucketKind: target.kind,
+              docId: target.docId,
+              resetAtMs: evaluation.resetAtMs,
+            };
+          }
+
+          pendingUpdates.push({
             docId: target.docId,
-            resetAtMs: existing.windowEndsAtMs,
-          };
+            record: {
+              bucketKind: target.kind,
+              count: evaluation.nextCount,
+              windowStartedAtMs: evaluation.windowStartedAtMs,
+              windowEndsAtMs: evaluation.windowEndsAtMs,
+              expiresAtMs: nowMs + Math.max(params.windowMs, params.recordTtlMs),
+            },
+          });
         }
 
-        const nextCount = withinActiveWindow ? existing.count + 1 : 1;
-        const windowStartedAtMs = withinActiveWindow ? existing.windowStartedAtMs : nowMs;
-        const windowEndsAtMs = withinActiveWindow ? existing.windowEndsAtMs : nowMs + params.windowMs;
+        // Simulate async boundary inside transaction so concurrent callers overlap if not serialized
+        await Promise.resolve();
 
-        pendingUpdates.push({
-          docId: target.docId,
-          record: {
-            bucketKind: target.kind,
-            count: nextCount,
-            windowStartedAtMs,
-            windowEndsAtMs,
-            expiresAtMs: nowMs + Math.max(params.windowMs, params.recordTtlMs),
-          },
-        });
-      }
+        this.readCount += 1;
+        if (this.quotations.has(params.validated.id)) {
+          // Duplicate ID does NOT consume rate-limit quota or write to store
+          return { status: 'already_exists' };
+        }
 
-      // Simulate async boundary inside transaction so concurrent callers overlap if not serialized
-      await Promise.resolve();
+        // Simulate Firestore optimistic contention retry before commit (discards uncommitted writes)
+        if (this.simulateContentionRetries > 0) {
+          this.simulateContentionRetries -= 1;
+          return executeAttempt();
+        }
 
-      this.readCount += 1;
-      if (this.quotations.has(params.validated.id)) {
-        // Duplicate ID does NOT consume rate-limit quota or write to store
-        return { status: 'already_exists' };
-      }
+        for (const update of pendingUpdates) {
+          this.writeCount += 1;
+          this.rateLimits.set(update.docId, update.record);
+        }
 
-      for (const update of pendingUpdates) {
         this.writeCount += 1;
-        this.rateLimits.set(update.docId, update.record);
-      }
+        this.quotations.set(params.validated.id, params.validated);
 
-      this.writeCount += 1;
-      this.quotations.set(params.validated.id, params.validated);
-
-      return {
-        status: 'created',
-        result: {
-          quotationRequestId: params.validated.id,
-          referenceNumber: params.validated.referenceNumber,
-          userId: params.validated.userId,
-        },
+        return {
+          status: 'created',
+          result: {
+            quotationRequestId: params.validated.id,
+            referenceNumber: params.validated.referenceNumber,
+            userId: params.validated.userId,
+          },
+        };
       };
+
+      return executeAttempt();
     };
 
     const resultPromise = this.txChain.then(run, run);
@@ -138,6 +154,8 @@ class InMemoryTransactionalQuotationStore implements QuotationSubmissionStorePor
     return resultPromise;
   }
 }
+
+const TEST_HIGH_ENTROPY_SALT = randomBytes(32).toString('hex');
 
 function makeValidPayload(
   id: string,
@@ -190,7 +208,8 @@ function makeTestConfig(overrides: Partial<QuotationRateLimitConfig> = {}): Quot
     recordTtlMs: 24 * 60 * 60 * 1000,
     maxPayloadBytes: 32 * 1024,
     maxLocalTrackedKeys: 100,
-    salt: 'unit-test-deterministic-salt-v1',
+    trustedProxyHops: 1,
+    salt: TEST_HIGH_ENTROPY_SALT,
     ...overrides,
   };
 }
@@ -217,6 +236,27 @@ async function expectSubmissionError(
   throw new Error(`[${label}] Expected error ${expectedCode}, but operation succeeded`);
 }
 
+function expectConfigError(label: string, fn: () => unknown, mustNotContain?: string): void {
+  let threw = false;
+  try {
+    fn();
+  } catch (error) {
+    threw = true;
+    assert.ok(
+      error instanceof QuotationConfigurationError,
+      `[${label}] Expected QuotationConfigurationError, got: ${String(error)}`
+    );
+    if (mustNotContain) {
+      assert.equal(
+        error.message.includes(mustNotContain),
+        false,
+        `[${label}] Error message must never leak secret value!`
+      );
+    }
+  }
+  assert.equal(threw, true, `[${label}] Expected QuotationConfigurationError, but succeeded`);
+}
+
 async function runTests(): Promise<void> {
   let passed = 0;
   const run = async (name: string, fn: () => Promise<void> | void) => {
@@ -225,7 +265,169 @@ async function runTests(): Promise<void> {
     console.log(`  PASS: ${name}`);
   };
 
-  console.log('=== SEC-02 Public Quotation Abuse Protection Unit Tests ===');
+  console.log('=== SEC-02 Public Quotation Abuse Protection Unit & Regression Tests ===');
+
+  await run('HMAC salt security: production fails closed on missing/weak/placeholder salts without exposing secrets', () => {
+    // Default (empty env) is production (fail-closed)
+    assert.equal(isProductionRuntime({}), true);
+    assert.equal(isProductionRuntime({ K_SERVICE: 'submitquotationrequest', NODE_ENV: 'test' }), true);
+    assert.equal(
+      isProductionRuntime({ K_SERVICE: 'submitquotationrequest', FUNCTIONS_EMULATOR: 'true' }),
+      true
+    );
+    assert.equal(isProductionRuntime({ FUNCTIONS_EMULATOR: 'true' }), false);
+    assert.equal(isProductionRuntime({ NODE_ENV: 'test' }), false);
+
+    // Missing salt in production fails closed
+    expectConfigError('missing prod salt', () => loadQuotationRateLimitConfig({}));
+    expectConfigError('missing salt with K_SERVICE + NODE_ENV=test', () =>
+      loadQuotationRateLimitConfig({ K_SERVICE: 'submitquotationrequest', NODE_ENV: 'test' })
+    );
+
+    // Weak / short / placeholder / low-entropy / periodic salts all rejected without leaking input
+    const weakSalts = [
+      'short_salt_1234',
+      'a'.repeat(64),
+      'ab'.repeat(32),
+      '0123456789'.repeat(4),
+      'priya-furniture-quotation-rl-v1:priyafurniture',
+      'YOUR_PRODUCTION_SALT_VALUE_1234567890_XYZ',
+      'placeholder-9f8e7d6c5b4a32109876543210abcdef',
+      'my-super-secret-value-9876543210-zyxwvutsrq',
+    ];
+    for (const badSalt of weakSalts) {
+      expectConfigError(
+        `weak salt rejected (${badSalt.slice(0, 12)})`,
+        () => loadQuotationRateLimitConfig({ QUOTATION_RATE_LIMIT_SALT: badSalt }),
+        badSalt
+      );
+      expectConfigError(
+        `validateRateLimitSalt rejects (${badSalt.slice(0, 12)})`,
+        () => validateRateLimitSalt(badSalt),
+        badSalt
+      );
+    }
+
+    // Real high-entropy 256-bit hex and base64 secrets succeed in production
+    const hexSecret = randomBytes(32).toString('hex');
+    const b64Secret = randomBytes(32).toString('base64');
+    assert.equal(
+      loadQuotationRateLimitConfig({ K_SERVICE: 'submitquotationrequest', QUOTATION_RATE_LIMIT_SALT: hexSecret }).salt,
+      hexSecret
+    );
+    assert.equal(
+      loadQuotationRateLimitConfig({ K_SERVICE: 'submitquotationrequest', QUOTATION_RATE_LIMIT_SALT: b64Secret }).salt,
+      b64Secret
+    );
+
+    // Isolated dev/test mode generates an ephemeral high-entropy key (never a predictable hardcoded string)
+    const devConfig = loadQuotationRateLimitConfig({ FUNCTIONS_EMULATOR: 'true' });
+    assert.equal(devConfig.salt.length, 64);
+    assert.equal(devConfig.salt.includes('priya-furniture'), false);
+    assert.equal(validateRateLimitSalt(devConfig.salt), devConfig.salt);
+
+    // Explicitly passing a weak salt even in emulator mode still fails closed
+    expectConfigError('weak explicit salt in emulator fails closed', () =>
+      loadQuotationRateLimitConfig({
+        FUNCTIONS_EMULATOR: 'true',
+        QUOTATION_RATE_LIMIT_SALT: 'weak-dev-salt',
+      })
+    );
+  });
+
+  await run('Adversarial IP extraction: strict trusted-hop XFF parsing, never walks left, ignores req.ip & spoofable headers', () => {
+    // 1. Standard GFE (1 hop): client-prepended spoofed entries ignored; exact rightmost IP extracted
+    assert.equal(
+      extractTrustedClientIp({
+        headers: { 'x-forwarded-for': '1.2.3.4, 5.6.7.8, 203.0.113.88' },
+        ip: '1.2.3.4', // Express trust-proxy leftmost IP MUST be ignored!
+      }),
+      '203.0.113.88'
+    );
+
+    // 2. Multi-value X-Forwarded-For header array
+    assert.equal(
+      extractTrustedClientIp({
+        headers: { 'x-forwarded-for': ['10.0.0.1', '172.16.0.2, 203.0.113.60'] },
+        ip: '10.0.0.1',
+      }),
+      '203.0.113.60'
+    );
+
+    // 3. Adversarial malformed / empty rightmost XFF MUST NOT walk left to attacker IP or trust req.ip!
+    assert.equal(
+      extractTrustedClientIp({
+        headers: { 'x-forwarded-for': '1.2.3.4, not-an-ip' },
+        ip: '1.2.3.4',
+        socket: { remoteAddress: '127.0.0.1' },
+      }),
+      null
+    );
+    assert.equal(
+      extractTrustedClientIp({
+        headers: { 'x-forwarded-for': '1.2.3.4, ' },
+        ip: '1.2.3.4',
+      }),
+      null
+    );
+    assert.equal(
+      extractTrustedClientIp({
+        headers: { 'x-forwarded-for': '1.2.3.4, [2001:db8::1]:notaport' },
+        ip: '1.2.3.4',
+      }),
+      null
+    );
+
+    // 4. Oversized X-Forwarded-For header fails closed (returns null)
+    const hugeXff = `${'1.1.1.1, '.repeat(600)}203.0.113.90`;
+    assert.equal(extractTrustedClientIp({ headers: { 'x-forwarded-for': hugeXff } }), null);
+
+    // 5. Configurable trustedProxyHops = 2 (e.g., External LB -> GFE -> Cloud Run)
+    assert.equal(
+      extractTrustedClientIp(
+        { headers: { 'x-forwarded-for': '9.9.9.9, 203.0.113.70, 35.191.0.1' } },
+        2
+      ),
+      '203.0.113.70'
+    );
+    // Insufficient hops fails closed (returns null)
+    assert.equal(
+      extractTrustedClientIp({ headers: { 'x-forwarded-for': '203.0.113.70' } }, 2),
+      null
+    );
+
+    // 6. Untrusted spoofable proxy headers MUST be ignored when X-Forwarded-For is absent
+    assert.equal(
+      extractTrustedClientIp({
+        headers: {
+          'x-real-ip': '8.8.8.8',
+          forwarded: 'for=8.8.4.4',
+          'cf-connecting-ip': '1.1.1.1',
+          'true-client-ip': '4.2.2.1',
+          'fastly-client-ip': '9.9.9.9',
+        },
+        socket: { remoteAddress: '198.51.100.42' },
+        ip: '8.8.8.8',
+      }),
+      '198.51.100.42'
+    );
+
+    // 7. IPv6 RFC 5952 canonicalization & IPv4-mapped IPv6 equivalence
+    assert.equal(
+      extractTrustedClientIp({
+        headers: { 'x-forwarded-for': '[2001:0DB8:0000:0000:0000:0000:0000:0001]:443' },
+      }),
+      '2001:db8::1'
+    );
+    assert.equal(
+      extractTrustedClientIp({ headers: { 'x-forwarded-for': '::ffff:203.0.113.5' } }),
+      '203.0.113.5'
+    );
+    assert.equal(
+      extractTrustedClientIp({ headers: { 'x-forwarded-for': '::ffff:cb00:7105' } }),
+      '203.0.113.5'
+    );
+  });
 
   await run('Anonymous submissions succeed up to boundary, reject excess generically, and short-circuit retries with 0 store reads/writes', async () => {
     const store = new InMemoryTransactionalQuotationStore();
@@ -271,7 +473,6 @@ async function runTests(): Promise<void> {
     );
     assert.equal(store.readCount, readsBefore4th + 1);
     assert.equal(store.writeCount, writesBefore4th, 'Rejected rate-limit attempt must do 0 Firestore writes');
-    // Error message must stay generic and never expose raw IP or rate-limit internals
     assert.equal(err4.message.includes(anonIp), false);
     assert.equal(err4.message.includes('15'), false);
     assert.equal(err4.message.includes('anonip_'), false);
@@ -327,7 +528,7 @@ async function runTests(): Promise<void> {
       service.submit(reqCtx, makeValidPayload('qr_win1_d'))
     );
 
-    // Advance past 60s expiry -> allowed again and reuses exact same doc ID (still size === 1)
+    // Advance past 60s expiry -> allowed again and reuses exact same doc ID
     nowMs += 200;
     const afterExpiry = await service.submit(reqCtx, makeValidPayload('qr_win2_a'));
     assert.equal(afterExpiry.quotationRequestId, 'qr_win2_a');
@@ -337,18 +538,7 @@ async function runTests(): Promise<void> {
     assert.ok(storedDoc.expiresAtMs > nowMs);
   });
 
-  await run('Identity extraction resists X-Forwarded-For spoofing, ignores client payload fields, normalizes IPv6-mapped IPv4, and fails closed without IP', async () => {
-    assert.equal(
-      extractTrustedClientIp({ headers: { 'x-forwarded-for': '1.2.3.4, 203.0.113.88' } }),
-      '203.0.113.88'
-    );
-    assert.equal(
-      extractTrustedClientIp({ headers: { 'x-forwarded-for': '::ffff:203.0.113.88' } }),
-      '203.0.113.88'
-    );
-    assert.equal(extractTrustedClientIp({ headers: {}, ip: '::ffff:198.51.100.7' }), '198.51.100.7');
-    assert.equal(extractTrustedClientIp({ headers: { 'x-forwarded-for': 'not-an-ip' } }), null);
-
+  await run('Malformed XFF and missing IP route to fail-closed fallback bucket; payload changes never bypass IP limit', async () => {
     const store = new InMemoryTransactionalQuotationStore();
     const config = makeTestConfig({ anonymousMaxPerWindow: 2, fallbackMaxPerWindow: 1 });
     const service = new QuotationSubmissionService({
@@ -379,26 +569,34 @@ async function runTests(): Promise<void> {
         {
           authenticatedUid: null,
           hasAppCheck: true,
-          rawRequest: { headers: { 'x-forwarded-for': '8.8.8.8, 203.0.113.99' } },
+          rawRequest: { headers: { 'x-forwarded-for': '8.8.8.8, ::ffff:cb00:7163' } },
         },
         makeValidPayload('qr_spoof_3', { email: 'c@three.test', phone: '+91 90000 00003' })
       )
     );
 
-    // Missing IP fails closed into anonymous_fallback (limit = 1)
+    // Malformed rightmost XFF routes to fail-closed fallback bucket (limit = 1), NOT attacker's left IP
     await service.submit(
-      { authenticatedUid: null, hasAppCheck: true, rawRequest: { headers: {} } },
+      {
+        authenticatedUid: null,
+        hasAppCheck: true,
+        rawRequest: { headers: { 'x-forwarded-for': '1.2.3.4, malformed' }, ip: '1.2.3.4' },
+      },
       makeValidPayload('qr_fallback_1')
     );
-    await expectSubmissionError('missing IP hits fail-closed fallback limit', 'RATE_LIMITED', () =>
+    await expectSubmissionError('second malformed XFF hits fail-closed fallback limit', 'RATE_LIMITED', () =>
       service.submit(
-        { authenticatedUid: null, hasAppCheck: true, rawRequest: { headers: {} } },
+        {
+          authenticatedUid: null,
+          hasAppCheck: true,
+          rawRequest: { headers: { 'x-forwarded-for': '5.6.7.8, malformed' }, ip: '5.6.7.8' },
+        },
         makeValidPayload('qr_fallback_2')
       )
     );
   });
 
-  await run('Authenticated customers use UID limits with isolated quotas and single-IP Sybil backstop', async () => {
+  await run('Authenticated customers use UID limits with isolated quotas and partial multi-target rejection performs 0 writes', async () => {
     const store = new InMemoryTransactionalQuotationStore();
     const config = makeTestConfig({
       authenticatedMaxPerWindow: 3,
@@ -433,7 +631,7 @@ async function runTests(): Promise<void> {
       )
     );
 
-    // Customer B on same IP gets 1 submission (reaching shared IP cap 4), then 2nd blocked by IP backstop
+    // Customer B on same IP gets 1 submission (reaching shared IP cap 4)
     await service.submit(
       {
         authenticatedUid: 'uid_cust_beta',
@@ -442,6 +640,10 @@ async function runTests(): Promise<void> {
       },
       makeValidPayload('qr_beta_1', { userId: 'uid_cust_beta' })
     );
+
+    // Customer B 2nd attempt passes UID (1 < 3) but fails shared IP (4 >= 4):
+    // MUST perform 0 writes so Customer B's UID counter stays at 1!
+    const writesBeforePartialReject = store.writeCount;
     await expectSubmissionError('beta 2nd hits shared authenticated IP Sybil cap', 'RATE_LIMITED', () =>
       service.submit(
         {
@@ -452,6 +654,9 @@ async function runTests(): Promise<void> {
         makeValidPayload('qr_beta_2', { userId: 'uid_cust_beta' })
       )
     );
+    assert.equal(store.writeCount, writesBeforePartialReject, 'Partial multi-target reject must perform 0 writes');
+    const [betaUidTarget] = deriveRateLimitTargets('uid_cust_beta', '198.51.100.200', config);
+    assert.equal(store.rateLimits.get(betaUidTarget.docId)?.count, 1);
 
     // Customer C on a DIFFERENT IP is completely unaffected
     const resC = await service.submit(
@@ -465,15 +670,18 @@ async function runTests(): Promise<void> {
     assert.equal(resC.quotationRequestId, 'qr_gamma_1');
   });
 
-  await run('Atomic transaction prevents race-condition bypass under 10 concurrent submissions', async () => {
+  await run('Transaction integrity: concurrency, duplicate-ID burst, contention retries, and cross-instance NTP clock skew', async () => {
     const store = new InMemoryTransactionalQuotationStore();
+    let nowMs = Date.parse('2026-07-01T13:00:00.000Z');
+    const config = makeTestConfig({ anonymousMaxPerWindow: 3 });
     const service = new QuotationSubmissionService({
       store,
-      config: makeTestConfig({ anonymousMaxPerWindow: 3 }),
-      now: () => new Date('2026-07-01T13:00:00.000Z'),
+      config,
+      now: () => new Date(nowMs),
     });
 
-    const attempts = Array.from({ length: 10 }, (_, idx) =>
+    // 1. 10 concurrent unique submissions -> exact 3 succeed, 7 rate-limited
+    const uniqueAttempts = Array.from({ length: 10 }, (_, idx) =>
       service.submit(
         {
           authenticatedUid: null,
@@ -483,19 +691,81 @@ async function runTests(): Promise<void> {
         makeValidPayload(`qr_race_${idx}`)
       )
     );
+    const settledUnique = await Promise.allSettled(uniqueAttempts);
+    assert.equal(settledUnique.filter((r) => r.status === 'fulfilled').length, 3);
+    assert.equal(settledUnique.filter((r) => r.status === 'rejected').length, 7);
 
-    const settled = await Promise.allSettled(attempts);
-    const fulfilled = settled.filter((r) => r.status === 'fulfilled');
-    const rejected = settled.filter((r) => r.status === 'rejected');
+    // 2. Cross-instance NTP clock skew: Instance 2 clock is 500ms behind windowStartedAtMs -> MUST still block!
+    const skewedInstance2 = new QuotationSubmissionService({
+      store,
+      config,
+      localBlockCache: new LocalRateLimitBlockCache(50),
+      now: () => new Date(nowMs - 500),
+    });
+    await expectSubmissionError('clock-skewed instance 2 must still block', 'RATE_LIMITED', () =>
+      skewedInstance2.submit(
+        {
+          authenticatedUid: null,
+          hasAppCheck: true,
+          rawRequest: { headers: { 'x-forwarded-for': '203.0.113.77' } },
+        },
+        makeValidPayload('qr_skew_bypass_attempt')
+      )
+    );
 
-    assert.equal(fulfilled.length, 3, `Expected exact 3 fulfilled, got ${fulfilled.length}`);
-    assert.equal(rejected.length, 7, `Expected exact 7 rejected, got ${rejected.length}`);
-    assert.equal(store.quotations.size, 3);
-    for (const r of rejected) {
+    // 3. Corrupted far-future windowEndsAtMs resets safely rather than permanently locking out caller
+    const corruptedEval = evaluateRateLimitWindowState({
+      existingCount: 99,
+      existingStartMs: nowMs,
+      existingEndMs: nowMs + 365 * 24 * 60 * 60 * 1000,
+      maxRequests: 3,
+      windowMs: config.windowMs,
+      nowMs,
+    });
+    assert.equal(corruptedEval.allowed, true);
+    if (corruptedEval.allowed) {
+      assert.equal(corruptedEval.nextCount, 1);
+    }
+
+    // 4. Simulated Firestore contention retries do NOT double-increment quota
+    store.simulateContentionRetries = 3;
+    await service.submit(
+      {
+        authenticatedUid: null,
+        hasAppCheck: true,
+        rawRequest: { headers: { 'x-forwarded-for': '203.0.113.81' } },
+      },
+      makeValidPayload('qr_retry_idempotent_1')
+    );
+    const [retryTarget] = deriveRateLimitTargets(null, '203.0.113.81', config);
+    assert.equal(
+      store.rateLimits.get(retryTarget.docId)?.count,
+      1,
+      'Contention retries must never double-increment quota'
+    );
+
+    // 5. 5 concurrent duplicate-ID submissions -> exact 1 created, 4 ALREADY_EXISTS, quota count === 1
+    const dupBurst = Array.from({ length: 5 }, () =>
+      service.submit(
+        {
+          authenticatedUid: null,
+          hasAppCheck: true,
+          rawRequest: { headers: { 'x-forwarded-for': '203.0.113.82' } },
+        },
+        makeValidPayload('qr_dup_race_same_id')
+      )
+    );
+    const settledDup = await Promise.allSettled(dupBurst);
+    assert.equal(settledDup.filter((r) => r.status === 'fulfilled').length, 1);
+    const dupRejects = settledDup.filter((r) => r.status === 'rejected');
+    assert.equal(dupRejects.length, 4);
+    for (const r of dupRejects) {
       assert.ok(r.status === 'rejected');
       assert.ok(r.reason instanceof QuotationSubmissionError);
-      assert.equal(r.reason.code, 'RATE_LIMITED');
+      assert.equal(r.reason.code, 'ALREADY_EXISTS');
     }
+    const [dupTarget] = deriveRateLimitTargets(null, '203.0.113.82', config);
+    assert.equal(store.rateLimits.get(dupTarget.docId)?.count, 1);
   });
 
   await run('Duplicate quotation ID returns ALREADY_EXISTS without overwriting or consuming rate-limit quota', async () => {
@@ -514,7 +784,6 @@ async function runTests(): Promise<void> {
 
     await service.submit(ctx, makeValidPayload('qr_dup_target', { customerName: 'Original Buyer' }));
 
-    // Resubmitting same ID fails with ALREADY_EXISTS and leaves count at 1
     await expectSubmissionError('duplicate ID rejected', 'ALREADY_EXISTS', () =>
       service.submit(ctx, makeValidPayload('qr_dup_target', { customerName: 'Overwrite Attempt' }))
     );
@@ -523,7 +792,6 @@ async function runTests(): Promise<void> {
     const [rateDoc] = Array.from(store.rateLimits.values());
     assert.equal(rateDoc.count, 1, 'Duplicate ID must not consume rate-limit quota');
 
-    // Caller can still submit their 2nd legitimate unique quote
     const second = await service.submit(ctx, makeValidPayload('qr_unique_second'));
     assert.equal(second.quotationRequestId, 'qr_unique_second');
   });
@@ -542,7 +810,6 @@ async function runTests(): Promise<void> {
       rawRequest: { headers: { 'x-forwarded-for': '203.0.113.33' } },
     };
 
-    // Oversized JSON body
     await expectSubmissionError('oversized payload rejected', 'INVALID_ARGUMENT', () =>
       service.submit(
         ctx,
@@ -550,7 +817,6 @@ async function runTests(): Promise<void> {
       )
     );
 
-    // Oversized declared Content-Length header
     await expectSubmissionError('oversized content-length rejected', 'INVALID_ARGUMENT', () =>
       service.submit(
         {
@@ -563,12 +829,10 @@ async function runTests(): Promise<void> {
       )
     );
 
-    // Invalid schema (bad email)
     await expectSubmissionError('invalid email rejected', 'INVALID_ARGUMENT', () =>
       service.submit(ctx, makeValidPayload('qr_bad_email', { email: 'not-an-email' }))
     );
 
-    // UID spoofing (anonymous caller passing non-null userId)
     await expectSubmissionError('anonymous UID spoofing rejected', 'PERMISSION_DENIED', () =>
       service.submit(ctx, makeValidPayload('qr_spoof_uid', { userId: 'uid_victim_999' }))
     );
@@ -597,12 +861,11 @@ async function runTests(): Promise<void> {
       service.submit(ctx, makeValidPayload('qr_retry_after_outage'))
     );
 
-    // Subsequent retry succeeds cleanly
     const res = await service.submit(ctx, makeValidPayload('qr_retry_after_outage'));
     assert.equal(res.quotationRequestId, 'qr_retry_after_outage');
   });
 
-  await run('Privacy: zero raw IP addresses or customer PII appear in rate-limit docs, keys, or operational logs', async () => {
+  await run('Privacy: zero raw IP addresses, secrets, or customer PII appear in rate-limit docs, keys, or operational logs', async () => {
     const store = new InMemoryTransactionalQuotationStore();
     const logs: QuotationOperationalLogEvent[] = [];
     const rawIp = '203.0.113.249';
@@ -634,34 +897,68 @@ async function runTests(): Promise<void> {
 
     assert.equal(serializedState.includes(rawIp), false, 'Raw IP must never be stored or logged');
     assert.equal(serializedState.includes(rawUid), false, 'Raw UID must be hashed in rate-limit keys');
+    assert.equal(serializedState.includes(TEST_HIGH_ENTROPY_SALT), false, 'Salt must never be logged');
     assert.equal(serializedState.includes('sensitive.buyer@example.com'), false);
     assert.equal(serializedState.includes('98400 12345'), false);
     assert.equal(serializedState.includes('call gatekeeper'), false);
   });
 
-  await run('loadQuotationRateLimitConfig clamps invalid or extreme environment values safely', () => {
-    const clampedLow = loadQuotationRateLimitConfig({
-      QUOTATION_RATE_LIMIT_WINDOW_MS: '1',
-      QUOTATION_RATE_LIMIT_ANON_MAX: '0',
-      QUOTATION_RATE_LIMIT_AUTH_MAX: '-10',
-      QUOTATION_MAX_PAYLOAD_BYTES: '50',
-    });
-    assert.equal(clampedLow.windowMs, 10_000);
-    assert.equal(clampedLow.anonymousMaxPerWindow, 1);
-    assert.equal(clampedLow.authenticatedMaxPerWindow, 1);
-    assert.equal(clampedLow.maxPayloadBytes, 4 * 1024);
+  await run('Fail-closed operational configuration: malformed or out-of-range settings cannot silently disable rate limiting', () => {
+    const baseProdEnv = {
+      K_SERVICE: 'submitquotationrequest',
+      QUOTATION_RATE_LIMIT_SALT: TEST_HIGH_ENTROPY_SALT,
+    };
 
-    const clampedHigh = loadQuotationRateLimitConfig({
-      QUOTATION_RATE_LIMIT_WINDOW_MS: '999999999',
-      QUOTATION_RATE_LIMIT_ANON_MAX: '999999',
-      QUOTATION_MAX_PAYLOAD_BYTES: '999999999',
+    expectConfigError('zero anon max', () =>
+      loadQuotationRateLimitConfig({ ...baseProdEnv, QUOTATION_RATE_LIMIT_ANON_MAX: '0' })
+    );
+    expectConfigError('negative auth max', () =>
+      loadQuotationRateLimitConfig({ ...baseProdEnv, QUOTATION_RATE_LIMIT_AUTH_MAX: '-5' })
+    );
+    expectConfigError('non-numeric disabled string', () =>
+      loadQuotationRateLimitConfig({ ...baseProdEnv, QUOTATION_RATE_LIMIT_ANON_MAX: 'disabled' })
+    );
+    expectConfigError('excessive anon max', () =>
+      loadQuotationRateLimitConfig({ ...baseProdEnv, QUOTATION_RATE_LIMIT_ANON_MAX: '999999' })
+    );
+    expectConfigError('zero windowMs', () =>
+      loadQuotationRateLimitConfig({ ...baseProdEnv, QUOTATION_RATE_LIMIT_WINDOW_MS: '0' })
+    );
+    expectConfigError('zero trustedProxyHops', () =>
+      loadQuotationRateLimitConfig({ ...baseProdEnv, QUOTATION_TRUSTED_PROXY_HOPS: '0' })
+    );
+    expectConfigError('excessive trustedProxyHops', () =>
+      loadQuotationRateLimitConfig({ ...baseProdEnv, QUOTATION_TRUSTED_PROXY_HOPS: '20' })
+    );
+
+    // Direct service construction with invalid config fails closed immediately
+    const store = new InMemoryTransactionalQuotationStore();
+    expectConfigError('service rejects zero anonymousMaxPerWindow', () => {
+      new QuotationSubmissionService({
+        store,
+        config: makeTestConfig({ anonymousMaxPerWindow: 0 }),
+      });
     });
-    assert.equal(clampedHigh.windowMs, 24 * 60 * 60 * 1000);
-    assert.equal(clampedHigh.anonymousMaxPerWindow, 100);
-    assert.equal(clampedHigh.maxPayloadBytes, 128 * 1024);
+    expectConfigError('service rejects Infinity windowMs', () => {
+      new QuotationSubmissionService({
+        store,
+        config: makeTestConfig({ windowMs: Number.POSITIVE_INFINITY }),
+      });
+    });
+
+    // Valid overrides within bounds succeed
+    const valid = loadQuotationRateLimitConfig({
+      ...baseProdEnv,
+      QUOTATION_RATE_LIMIT_WINDOW_MS: '60000',
+      QUOTATION_RATE_LIMIT_ANON_MAX: '4',
+      QUOTATION_TRUSTED_PROXY_HOPS: '2',
+    });
+    assert.equal(valid.windowMs, 60_000);
+    assert.equal(valid.anonymousMaxPerWindow, 4);
+    assert.equal(valid.trustedProxyHops, 2);
   });
 
-  console.log(`\nALL ${passed} SEC-02 QUOTATION ABUSE PROTECTION UNIT TESTS PASSED!`);
+  console.log(`\nALL ${passed} SEC-02 QUOTATION ABUSE PROTECTION UNIT & REGRESSION TESTS PASSED!`);
 }
 
 runTests().catch((err) => {
