@@ -12,3 +12,6 @@ functions/lib/
 firebase-debug*.log
 firestore-debug*.log
 ui-debug*.log
+
+# Firebase Functions local secrets
+functions/.secret.local
