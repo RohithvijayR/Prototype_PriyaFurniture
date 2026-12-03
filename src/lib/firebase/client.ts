@@ -1,39 +1,106 @@
-import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
+import { FirebaseApp, getApp, getApps, initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
   ReCaptchaEnterpriseProvider,
   ReCaptchaV3Provider,
   initializeAppCheck,
   type AppCheck,
+  type AppCheckOptions,
 } from 'firebase/app-check';
-import { Auth, getAuth } from 'firebase/auth';
+import { Auth, connectAuthEmulator, getAuth } from 'firebase/auth';
 import {
   Firestore,
+  connectFirestoreEmulator,
   doc,
   getDocFromServer,
   getFirestore,
   initializeFirestore,
+  type FirestoreSettings,
 } from 'firebase/firestore';
 import {
   connectFunctionsEmulator,
   getFunctions,
   type Functions,
 } from 'firebase/functions';
-import { resolvedFirebaseConfig } from './config';
+import {
+  isDemoProjectId,
+  isLocalEmulatorHost,
+  resolvedFirebaseConfig,
+  type AppCheckConfigErrorCode,
+  type AppCheckProviderType,
+  type ResolvedFirebaseConfig,
+} from './config';
 
 const DEFAULT_FUNCTIONS_REGION = 'asia-south1';
-const APP_CHECK_PLACEHOLDER_MARKERS = new Set([
-  'your_recaptcha_site_key',
-  'your_app_check_site_key',
-  'placeholder',
-]);
 
-let cachedApp: FirebaseApp | null = null;
-let cachedAppCheck: AppCheck | null = null;
-let appCheckInitAttempted = false;
-let cachedDb: Firestore | null = null;
-let cachedAuth: Auth | null = null;
-let cachedFunctions: Functions | null = null;
-let connectionTested = false;
+export interface AppCheckRuntimeStatus {
+  required: boolean;
+  initialized: boolean;
+  provider: AppCheckProviderType | null;
+  errorCode: AppCheckConfigErrorCode | 'INITIALIZATION_FAILED' | null;
+  error: string | null;
+}
+
+export interface FirebaseClientSdkPorts {
+  getApps: () => FirebaseApp[];
+  getApp: () => FirebaseApp;
+  initializeApp: (options: FirebaseOptions) => FirebaseApp;
+  getAuth: (app: FirebaseApp) => Auth;
+  connectAuthEmulator: (auth: Auth, url: string, options?: { disableWarnings: boolean }) => void;
+  initializeFirestore: (
+    app: FirebaseApp,
+    settings: FirestoreSettings,
+    databaseId?: string
+  ) => Firestore;
+  getFirestore: (app: FirebaseApp, databaseId?: string) => Firestore;
+  connectFirestoreEmulator: (db: Firestore, host: string, port: number) => void;
+  getFunctions: (app: FirebaseApp, regionOrCustomDomain?: string) => Functions;
+  connectFunctionsEmulator: (functions: Functions, host: string, port: number) => void;
+  createAppCheckProvider: (
+    providerType: AppCheckProviderType,
+    siteKey: string
+  ) => AppCheckOptions['provider'];
+  initializeAppCheck: (app: FirebaseApp, options: AppCheckOptions) => AppCheck;
+  getBrowserGlobal: () => Record<string, unknown> | null;
+  onErrorLog: (message: string) => void;
+}
+
+export interface FirebaseClientManager {
+  getFirebaseApp: () => FirebaseApp | null;
+  getFirestoreDb: () => Firestore | null;
+  getFirebaseAuth: () => Auth | null;
+  getFirebaseFunctions: () => Functions | null;
+  getFirebaseAppCheck: () => AppCheck | null;
+  getAppCheckStatus: () => AppCheckRuntimeStatus;
+  isFirebaseReady: () => boolean;
+  getConfiguredFunctionsRegion: () => string;
+}
+
+const defaultSdkPorts: FirebaseClientSdkPorts = {
+  getApps,
+  getApp,
+  initializeApp,
+  getAuth,
+  connectAuthEmulator,
+  initializeFirestore: (app, settings, databaseId) =>
+    databaseId
+      ? initializeFirestore(app, settings, databaseId)
+      : initializeFirestore(app, settings),
+  getFirestore: (app, databaseId) =>
+    databaseId ? getFirestore(app, databaseId) : getFirestore(app),
+  connectFirestoreEmulator,
+  getFunctions,
+  connectFunctionsEmulator,
+  createAppCheckProvider: (providerType, siteKey) =>
+    providerType === 'recaptcha-enterprise'
+      ? new ReCaptchaEnterpriseProvider(siteKey)
+      : new ReCaptchaV3Provider(siteKey),
+  initializeAppCheck,
+  getBrowserGlobal: () =>
+    typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : null,
+  onErrorLog: (message) => {
+    console.error(message);
+  },
+};
 
 export function getConfiguredFunctionsRegion(): string {
   const configured =
@@ -43,169 +110,317 @@ export function getConfiguredFunctionsRegion(): string {
   return configured || DEFAULT_FUNCTIONS_REGION;
 }
 
-function getConfiguredAppCheckSiteKey(): string {
-  if (typeof import.meta === 'undefined' || !import.meta.env) {
-    return '';
-  }
-  const raw = String(import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY ?? '').trim();
-  if (!raw || APP_CHECK_PLACEHOLDER_MARKERS.has(raw.toLowerCase())) {
-    return '';
-  }
-  return raw;
-}
-
-function getConfiguredAppCheckProvider(): 'recaptcha-v3' | 'recaptcha-enterprise' {
-  if (typeof import.meta === 'undefined' || !import.meta.env) {
-    return 'recaptcha-v3';
-  }
-  const raw = String(import.meta.env.VITE_FIREBASE_APP_CHECK_PROVIDER ?? '')
-    .trim()
-    .toLowerCase();
-  return raw === 'recaptcha-enterprise' ? 'recaptcha-enterprise' : 'recaptcha-v3';
-}
-
-function configureDevAppCheckDebugTokenIfAllowed(): void {
-  if (typeof window === 'undefined' || typeof import.meta === 'undefined' || !import.meta.env) {
-    return;
-  }
-  // Security safeguard: debug tokens are NEVER enabled in production builds.
-  if (!import.meta.env.DEV) {
-    return;
-  }
-  const rawDebugToken = String(import.meta.env.VITE_FIREBASE_APP_CHECK_DEBUG_TOKEN ?? '').trim();
-  if (!rawDebugToken || rawDebugToken.toLowerCase() === 'false') {
-    return;
-  }
-  const globalScope = window as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean };
-  globalScope.FIREBASE_APPCHECK_DEBUG_TOKEN =
-    rawDebugToken.toLowerCase() === 'true' ? true : rawDebugToken;
-}
-
 /**
- * Safely initializes Firebase App Check once in browser contexts when
- * `VITE_FIREBASE_APP_CHECK_SITE_KEY` is configured. Supports both reCAPTCHA v3
- * (default) and reCAPTCHA Enterprise providers with automatic token refresh.
+ * Creates an isolated, singleton-enforcing Firebase client manager bound to a resolved
+ * configuration. Prevents duplicate SDK initialization, blocks cross-project app reuse,
+ * wires all three emulators (Auth, Firestore, Functions) together in emulator mode, and
+ * enforces production App Check safeguards without exposing secrets or raw config values.
  */
-export function getFirebaseAppCheck(): AppCheck | null {
-  if (typeof window === 'undefined') {
-    return null;
+export function createFirebaseClientManager(
+  resolved: ResolvedFirebaseConfig,
+  options?: {
+    functionsRegion?: string;
+    sdk?: Partial<FirebaseClientSdkPorts>;
   }
-  if (cachedAppCheck) {
+): FirebaseClientManager {
+  const sdk: FirebaseClientSdkPorts = {
+    ...defaultSdkPorts,
+    ...(options?.sdk ?? {}),
+  };
+
+  const functionsRegion =
+    (options?.functionsRegion ?? '').trim() || getConfiguredFunctionsRegion();
+
+  let cachedApp: FirebaseApp | null = null;
+  let cachedAppCheck: AppCheck | null = null;
+  let appCheckInitAttempted = false;
+  let appCheckInitFailed = false;
+  let cachedDb: Firestore | null = null;
+  let cachedAuth: Auth | null = null;
+  let cachedFunctions: Functions | null = null;
+  let authEmulatorConnected = false;
+  let firestoreEmulatorConnected = false;
+  let functionsEmulatorConnected = false;
+  let configErrorLogged = false;
+  let appCheckErrorLogged = false;
+
+  function logConfigFailureOnce(message: string): void {
+    if (configErrorLogged) return;
+    configErrorLogged = true;
+    sdk.onErrorLog(message);
+  }
+
+  function logAppCheckFailureOnce(message: string): void {
+    if (appCheckErrorLogged) return;
+    appCheckErrorLogged = true;
+    sdk.onErrorLog(message);
+  }
+
+  function canConnectEmulators(): boolean {
+    if (!resolved.emulator.enabled || !resolved.config) {
+      return false;
+    }
+    // Defense-in-depth: emulator wiring is structurally impossible outside explicit local emulator mode.
+    if (resolved.environment !== 'emulator') {
+      return false;
+    }
+    if (!isLocalEmulatorHost(resolved.emulator.host)) {
+      return false;
+    }
+    if (!isDemoProjectId(resolved.config.projectId)) {
+      return false;
+    }
+    return true;
+  }
+
+  function getFirebaseApp(): FirebaseApp | null {
+    if (!resolved.isConfigured || !resolved.config) {
+      if (
+        (resolved.environment === 'production' || resolved.environment === 'preview') &&
+        resolved.error
+      ) {
+        logConfigFailureOnce(
+          `[FirebaseConfig] Failed closed in ${resolved.environment} (${resolved.errorCode ?? 'UNCONFIGURED'}): ${resolved.error}`
+        );
+      }
+      return null;
+    }
+
+    if (cachedApp) {
+      return cachedApp;
+    }
+
+    const existingApps = sdk.getApps();
+    if (existingApps.length > 0) {
+      const existingDefaultApp = sdk.getApp();
+      const existingProjectId = String(existingDefaultApp.options?.projectId ?? '').trim();
+      if (existingProjectId !== resolved.config.projectId) {
+        logConfigFailureOnce(
+          `[FirebaseConfig] Refusing to reuse an existing Firebase app with missing or mismatched projectId in ${resolved.environment}.`
+        );
+        return null;
+      }
+      cachedApp = existingDefaultApp;
+      return cachedApp;
+    }
+
+    cachedApp = sdk.initializeApp(resolved.config);
+    return cachedApp;
+  }
+
+  function getFirebaseAppCheck(): AppCheck | null {
+    const browserGlobal = sdk.getBrowserGlobal();
+    if (!browserGlobal) {
+      return null;
+    }
+    if (cachedAppCheck) {
+      return cachedAppCheck;
+    }
+    if (appCheckInitAttempted) {
+      return null;
+    }
+
+    const app = getFirebaseApp();
+    if (!app) {
+      return null;
+    }
+
+    const appCheckConfig = resolved.appCheck;
+
+    if (appCheckConfig.error) {
+      appCheckInitAttempted = true;
+      logAppCheckFailureOnce(
+        `[FirebaseAppCheck] App Check configuration error (${appCheckConfig.errorCode ?? 'INVALID'}): ${appCheckConfig.error}`
+      );
+      return null;
+    }
+
+    if (!appCheckConfig.isConfigured || !appCheckConfig.siteKey || !appCheckConfig.provider) {
+      return null;
+    }
+
+    appCheckInitAttempted = true;
+    try {
+      // Security safeguard: debug tokens are NEVER attached in production or preview builds.
+      if (
+        appCheckConfig.debugToken !== null &&
+        resolved.environment !== 'production' &&
+        resolved.environment !== 'preview'
+      ) {
+        browserGlobal.FIREBASE_APPCHECK_DEBUG_TOKEN = appCheckConfig.debugToken;
+      }
+
+      const provider = sdk.createAppCheckProvider(appCheckConfig.provider, appCheckConfig.siteKey);
+      cachedAppCheck = sdk.initializeAppCheck(app, {
+        provider,
+        isTokenAutoRefreshEnabled: true,
+      });
+    } catch {
+      appCheckInitFailed = true;
+      cachedAppCheck = null;
+      if (resolved.environment === 'production' || resolved.environment === 'preview') {
+        logAppCheckFailureOnce(
+          `[FirebaseAppCheck] Failed to initialize Firebase App Check in ${resolved.environment}.`
+        );
+      }
+    }
+
     return cachedAppCheck;
   }
-  if (appCheckInitAttempted) {
-    return null;
+
+  function getAppCheckStatus(): AppCheckRuntimeStatus {
+    const cfg = resolved.appCheck;
+    if (appCheckInitFailed) {
+      return {
+        required: cfg.required,
+        initialized: false,
+        provider: cfg.provider,
+        errorCode: 'INITIALIZATION_FAILED',
+        error: 'Firebase App Check failed to initialize.',
+      };
+    }
+
+    return {
+      required: cfg.required,
+      initialized: cachedAppCheck !== null,
+      provider: cfg.provider,
+      errorCode: cfg.errorCode,
+      error: cfg.error,
+    };
   }
 
-  const app = getFirebaseApp();
-  if (!app) {
-    return null;
+  function getFirestoreDb(): Firestore | null {
+    const app = getFirebaseApp();
+    if (!app || !resolved.config) {
+      return null;
+    }
+
+    if (!cachedDb) {
+      const databaseId = canConnectEmulators()
+        ? undefined
+        : resolved.config.firestoreDatabaseId;
+      try {
+        // Auto-detect long polling improves reliability inside preview iframes,
+        // strict corporate networks, and mobile proxies where raw WebChannel streams abort.
+        cachedDb = sdk.initializeFirestore(
+          app,
+          { experimentalAutoDetectLongPolling: true },
+          databaseId
+        );
+      } catch {
+        cachedDb = sdk.getFirestore(app, databaseId);
+      }
+    }
+
+    if (canConnectEmulators() && !firestoreEmulatorConnected) {
+      firestoreEmulatorConnected = true;
+      sdk.connectFirestoreEmulator(
+        cachedDb,
+        resolved.emulator.host,
+        resolved.emulator.firestorePort
+      );
+    }
+
+    return cachedDb;
   }
 
-  const siteKey = getConfiguredAppCheckSiteKey();
-  if (!siteKey) {
-    return null;
+  function getFirebaseAuth(): Auth | null {
+    const app = getFirebaseApp();
+    if (!app) {
+      return null;
+    }
+
+    if (!cachedAuth) {
+      cachedAuth = sdk.getAuth(app);
+    }
+
+    if (canConnectEmulators() && !authEmulatorConnected) {
+      authEmulatorConnected = true;
+      const hostForUrl =
+        resolved.emulator.host === '::1' ? '[::1]' : resolved.emulator.host;
+      sdk.connectAuthEmulator(
+        cachedAuth,
+        `http://${hostForUrl}:${resolved.emulator.authPort}`,
+        { disableWarnings: true }
+      );
+    }
+
+    return cachedAuth;
   }
 
-  appCheckInitAttempted = true;
-  try {
-    configureDevAppCheckDebugTokenIfAllowed();
-    const providerType = getConfiguredAppCheckProvider();
-    const provider =
-      providerType === 'recaptcha-enterprise'
-        ? new ReCaptchaEnterpriseProvider(siteKey)
-        : new ReCaptchaV3Provider(siteKey);
+  function getFirebaseFunctions(): Functions | null {
+    const app = getFirebaseApp();
+    if (!app) {
+      return null;
+    }
 
-    cachedAppCheck = initializeAppCheck(app, {
-      provider,
-      isTokenAutoRefreshEnabled: true,
-    });
-  } catch {
-    // Degrade safely without breaking storefront rendering; backend App Check enforcement
-    // remains the authoritative security boundary.
-    cachedAppCheck = null;
+    // Ensure App Check is initialized prior to callable invocation so Firebase SDK
+    // automatically attaches the `X-Firebase-AppCheck` header on supported endpoints.
+    getFirebaseAppCheck();
+
+    if (!cachedFunctions) {
+      cachedFunctions = sdk.getFunctions(app, functionsRegion);
+    }
+
+    if (canConnectEmulators() && !functionsEmulatorConnected) {
+      functionsEmulatorConnected = true;
+      sdk.connectFunctionsEmulator(
+        cachedFunctions,
+        resolved.emulator.host,
+        resolved.emulator.functionsPort
+      );
+    }
+
+    return cachedFunctions;
   }
 
-  return cachedAppCheck;
+  function isFirebaseReady(): boolean {
+    return getFirestoreDb() !== null;
+  }
+
+  return {
+    getFirebaseApp,
+    getFirestoreDb,
+    getFirebaseAuth,
+    getFirebaseFunctions,
+    getFirebaseAppCheck,
+    getAppCheckStatus,
+    isFirebaseReady,
+    getConfiguredFunctionsRegion: () => functionsRegion,
+  };
 }
 
+const defaultClientManager = createFirebaseClientManager(resolvedFirebaseConfig);
+
 export function getFirebaseApp(): FirebaseApp | null {
-  if (!resolvedFirebaseConfig.isConfigured || !resolvedFirebaseConfig.config) {
-    return null;
-  }
+  return defaultClientManager.getFirebaseApp();
+}
 
-  if (!cachedApp) {
-    cachedApp =
-      getApps().length > 0 ? getApp() : initializeApp(resolvedFirebaseConfig.config);
-  }
+export function getFirebaseAppCheck(): AppCheck | null {
+  return defaultClientManager.getFirebaseAppCheck();
+}
 
-  return cachedApp;
+export function getAppCheckStatus(): AppCheckRuntimeStatus {
+  return defaultClientManager.getAppCheckStatus();
 }
 
 export function getFirestoreDb(): Firestore | null {
-  const app = getFirebaseApp();
-  if (!app || !resolvedFirebaseConfig.config) {
-    return null;
-  }
-
-  if (!cachedDb) {
-    const databaseId = resolvedFirebaseConfig.config.firestoreDatabaseId;
-    try {
-      // Auto-detect long polling improves reliability inside preview iframes,
-      // strict corporate networks, and mobile proxies where raw WebChannel streams abort.
-      cachedDb = databaseId
-        ? initializeFirestore(app, { experimentalAutoDetectLongPolling: true }, databaseId)
-        : initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
-    } catch {
-      cachedDb = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
-    }
-  }
-
-  return cachedDb;
+  return defaultClientManager.getFirestoreDb();
 }
 
 export function getFirebaseAuth(): Auth | null {
-  const app = getFirebaseApp();
-  if (!app) {
-    return null;
-  }
-
-  if (!cachedAuth) {
-    cachedAuth = getAuth(app);
-  }
-
-  return cachedAuth;
+  return defaultClientManager.getFirebaseAuth();
 }
 
 export function getFirebaseFunctions(): Functions | null {
-  const app = getFirebaseApp();
-  if (!app) {
-    return null;
-  }
-
-  // Ensure App Check is initialized prior to callable invocation so Firebase SDK
-  // automatically attaches the `X-Firebase-AppCheck` header on supported endpoints.
-  getFirebaseAppCheck();
-
-  if (!cachedFunctions) {
-    cachedFunctions = getFunctions(app, getConfiguredFunctionsRegion());
-    const useEmulators =
-      typeof import.meta !== 'undefined' &&
-      import.meta.env &&
-      String(import.meta.env.VITE_USE_FIREBASE_EMULATORS ?? '').toLowerCase() === 'true';
-    if (useEmulators) {
-      const rawPort = Number(import.meta.env.VITE_FIREBASE_FUNCTIONS_EMULATOR_PORT ?? 5001);
-      const port = Number.isInteger(rawPort) && rawPort > 0 && rawPort <= 65535 ? rawPort : 5001;
-      connectFunctionsEmulator(cachedFunctions, '127.0.0.1', port);
-    }
-  }
-
-  return cachedFunctions;
+  return defaultClientManager.getFirebaseFunctions();
 }
 
 export function isFirebaseReady(): boolean {
-  return getFirestoreDb() !== null;
+  return defaultClientManager.isFirebaseReady();
 }
+
+let connectionTested = false;
 
 /**
  * Lightweight startup check verifying Firestore reachability when Firebase is configured.

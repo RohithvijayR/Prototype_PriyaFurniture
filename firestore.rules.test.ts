@@ -362,29 +362,47 @@ function parseEmulatorHost(rawHost: string): { host: string; port: number } {
 
 async function runTests() {
   console.log('=== 1. Config Resolution Tests ===');
-  const unconfigured = resolveFirebaseConfig({}, null);
+  const unconfigured = resolveFirebaseConfig({ MODE: 'production', PROD: true }, null);
   assert.equal(unconfigured.isConfigured, false);
   assert.equal(unconfigured.source, 'unconfigured');
-  const disabled = resolveFirebaseConfig({ VITE_FIREBASE_DISABLED: 'true' }, appletConfig);
+  const disabled = resolveFirebaseConfig(
+    { MODE: 'development', DEV: true, VITE_FIREBASE_DISABLED: 'true' },
+    appletConfig
+  );
   assert.equal(disabled.isConfigured, false);
-  const partialEnv = resolveFirebaseConfig({ VITE_FIREBASE_PROJECT_ID: 'only-one-key' }, appletConfig);
+  const partialEnv = resolveFirebaseConfig(
+    { MODE: 'production', PROD: true, VITE_FIREBASE_PROJECT_ID: 'priyafurniture' },
+    appletConfig
+  );
   assert.equal(partialEnv.isConfigured, false);
+  const prodAppletBlocked = resolveFirebaseConfig({ MODE: 'production', PROD: true }, appletConfig);
+  assert.equal(prodAppletBlocked.isConfigured, false);
+  assert.equal(prodAppletBlocked.source, 'unconfigured');
   const fullEnv = resolveFirebaseConfig(
     {
-      VITE_FIREBASE_API_KEY: 'key-123',
-      VITE_FIREBASE_AUTH_DOMAIN: 'test.firebaseapp.com',
-      VITE_FIREBASE_PROJECT_ID: 'test-proj',
-      VITE_FIREBASE_STORAGE_BUCKET: 'test.firebasestorage.app',
-      VITE_FIREBASE_MESSAGING_SENDER_ID: '123456',
-      VITE_FIREBASE_APP_ID: '1:123:web:abc',
+      MODE: 'production',
+      PROD: true,
+      VITE_FIREBASE_API_KEY: 'AIzaSyProdConfigKeyExample1234567890',
+      VITE_FIREBASE_AUTH_DOMAIN: 'priyafurniture.firebaseapp.com',
+      VITE_FIREBASE_PROJECT_ID: 'priyafurniture',
+      VITE_FIREBASE_STORAGE_BUCKET: 'priyafurniture.firebasestorage.app',
+      VITE_FIREBASE_MESSAGING_SENDER_ID: '123456789012',
+      VITE_FIREBASE_APP_ID: '1:123456789012:web:abcdef123456',
     },
     appletConfig
   );
   assert.equal(fullEnv.isConfigured, true);
   assert.equal(fullEnv.source, 'env');
-  const fallbackResolved = resolveFirebaseConfig({}, appletConfig);
-  assert.equal(fallbackResolved.isConfigured, true);
-  assert.equal(fallbackResolved.source, 'applet-config');
+  const explicitDevFallback = resolveFirebaseConfig(
+    {
+      MODE: 'development',
+      DEV: true,
+      VITE_ALLOW_APPLET_CONFIG_FALLBACK: 'true',
+    },
+    appletConfig
+  );
+  assert.equal(explicitDevFallback.isConfigured, true);
+  assert.equal(explicitDevFallback.source, 'applet-config');
   console.log('  PASS: All Firebase config resolution paths verified');
 
   runArchitectureTests();
@@ -393,6 +411,13 @@ async function runTests() {
   const authEmulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
   const functionsEmulatorHost = process.env.FUNCTIONS_EMULATOR_HOST || (firestoreEmulatorHost ? '127.0.0.1:5001' : '');
   const isEmulatorMode = Boolean(firestoreEmulatorHost);
+
+  if (!isEmulatorMode && process.env.ALLOW_LIVE_RULES_TEST !== 'true') {
+    throw new Error(
+      'Refusing to run firestore.rules.test.ts against a live Firebase project without FIRESTORE_EMULATOR_HOST. ' +
+        'Run inside the local Firebase Emulator Suite (firebase emulators:exec --only auth,firestore,functions --project demo-priya-furniture "npx tsx firestore.rules.test.ts").'
+    );
+  }
 
   console.log(
     `\n=== 3. Firestore Security Rules & Quotation Backend Tests (${isEmulatorMode ? `EMULATOR ${firestoreEmulatorHost}` : 'LIVE'}) ===`
