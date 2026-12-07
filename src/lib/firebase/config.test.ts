@@ -12,6 +12,9 @@
  *  8. Invalid environment combinations (fail closed)
  *  9. Duplicate initialization behavior & cross-project app mismatch protection
  * 10. App Check production initialization behavior (required site key, provider validation, debug token forbidden)
+ * 11. Preview environment project/host/database validation and App Check enforcement
+ * 12. Vite production and preview bundle stripping of sandbox applet-config identifiers
+ * 13. Fail-closed Functions initialization when required App Check throws, is missing, or is invalid
  *
  * Run with: npx tsx src/lib/firebase/config.test.ts
  */
@@ -905,6 +908,237 @@ async function runTests(): Promise<void> {
         fs.rmSync(tmpOutDir, { recursive: true, force: true });
       }
     }
+  });
+
+  await test('13. Required App Check failure, missing config, or invalid config blocks Functions access fail-closed', () => {
+    const validPreviewEnv: RawFirebaseEnv = {
+      ...VALID_PROD_ENV,
+      MODE: 'preview',
+      PROD: true,
+      DEV: false,
+      VITE_APP_ENV: 'preview',
+    };
+
+    const assertLogsSanitized = (logs: string[], forbiddenValues: string[]) => {
+      assert.ok(logs.length >= 1, 'Expected at least one sanitized App Check error log');
+      for (const line of logs) {
+        for (const forbidden of forbiddenValues) {
+          assert.ok(
+            !line.includes(forbidden),
+            `Sanitized error log must not expose sensitive value "${forbidden}": ${line}`
+          );
+        }
+      }
+    };
+
+    // 13a. Production initializeAppCheck() throws -> Functions blocked fail-closed, no retry, Auth/Firestore preserved, no debug token.
+    const validProd = resolveFirebaseConfig(VALID_PROD_ENV, appletConfig);
+    assert.equal(validProd.appCheck.required, true);
+    const prodThrowSecret = 'secret-token-value-prod-999';
+    let prodInitAttempts = 0;
+    const prodThrowHarness = createMockSdkHarness();
+    const prodThrowClient = createFirebaseClientManager(validProd, {
+      sdk: {
+        ...prodThrowHarness.sdk,
+        initializeAppCheck: () => {
+          prodInitAttempts += 1;
+          throw new Error(
+            `App Check SDK boom siteKey=${VALID_PROD_ENV.VITE_FIREBASE_APP_CHECK_SITE_KEY} token=${prodThrowSecret}`
+          );
+        },
+      },
+    });
+    assert.equal(prodThrowClient.getFirebaseFunctions(), null);
+    assert.equal(prodThrowClient.getFirebaseFunctions(), null);
+    assert.equal(prodThrowClient.getFirebaseAppCheck(), null);
+    assert.equal(prodInitAttempts, 1, 'Failed App Check initialization must not be retried in production');
+    assert.equal(prodThrowHarness.calls.getFunctions, 0);
+    assert.equal(prodThrowHarness.browserGlobal.FIREBASE_APPCHECK_DEBUG_TOKEN, undefined);
+    assert.equal(prodThrowClient.getAppCheckStatus().initialized, false);
+    assert.equal(prodThrowClient.getAppCheckStatus().errorCode, 'INITIALIZATION_FAILED');
+    assert.equal(prodThrowHarness.calls.errorLogs.length, 1);
+    assert.ok(prodThrowClient.getFirebaseAuth(), 'Auth must remain available when Functions fail closed');
+    assert.ok(prodThrowClient.getFirestoreDb(), 'Firestore must remain available when Functions fail closed');
+    assertLogsSanitized(prodThrowHarness.calls.errorLogs, [
+      VALID_PROD_ENV.VITE_FIREBASE_APP_CHECK_SITE_KEY!,
+      VALID_PROD_ENV.VITE_FIREBASE_API_KEY!,
+      prodThrowSecret,
+    ]);
+
+    // 13b. Preview initializeAppCheck() throws -> Functions blocked fail-closed, no retry, Auth/Firestore preserved, no debug token.
+    const validPreview = resolveFirebaseConfig(validPreviewEnv, appletConfig);
+    assert.equal(validPreview.appCheck.required, true);
+    const previewThrowSecret = 'secret-token-value-preview-888';
+    let previewInitAttempts = 0;
+    const previewThrowHarness = createMockSdkHarness();
+    const previewThrowClient = createFirebaseClientManager(validPreview, {
+      sdk: {
+        ...previewThrowHarness.sdk,
+        initializeAppCheck: () => {
+          previewInitAttempts += 1;
+          throw new Error(
+            `Preview App Check boom siteKey=${validPreviewEnv.VITE_FIREBASE_APP_CHECK_SITE_KEY} token=${previewThrowSecret}`
+          );
+        },
+      },
+    });
+    assert.equal(previewThrowClient.getFirebaseFunctions(), null);
+    assert.equal(previewThrowClient.getFirebaseFunctions(), null);
+    assert.equal(previewThrowClient.getFirebaseAppCheck(), null);
+    assert.equal(previewInitAttempts, 1, 'Failed App Check initialization must not be retried in preview');
+    assert.equal(previewThrowHarness.calls.getFunctions, 0);
+    assert.equal(previewThrowHarness.browserGlobal.FIREBASE_APPCHECK_DEBUG_TOKEN, undefined);
+    assert.equal(previewThrowClient.getAppCheckStatus().initialized, false);
+    assert.equal(previewThrowClient.getAppCheckStatus().errorCode, 'INITIALIZATION_FAILED');
+    assert.equal(previewThrowHarness.calls.errorLogs.length, 1);
+    assert.ok(previewThrowClient.getFirebaseAuth(), 'Auth must remain available in preview when Functions fail closed');
+    assert.ok(previewThrowClient.getFirestoreDb(), 'Firestore must remain available in preview when Functions fail closed');
+    assertLogsSanitized(previewThrowHarness.calls.errorLogs, [
+      validPreviewEnv.VITE_FIREBASE_APP_CHECK_SITE_KEY!,
+      validPreviewEnv.VITE_FIREBASE_API_KEY!,
+      previewThrowSecret,
+    ]);
+
+    // 13c. Missing or invalid required App Check configuration blocks Functions access in production and preview.
+    const secretDebugToken = 'debug-secret-uuid-1234567890';
+    const invalidRequiredCases: Array<{ label: string; env: RawFirebaseEnv }> = [
+      {
+        label: 'Production missing App Check site key',
+        env: { ...VALID_PROD_ENV, VITE_FIREBASE_APP_CHECK_SITE_KEY: '' },
+      },
+      {
+        label: 'Production invalid App Check provider',
+        env: { ...VALID_PROD_ENV, VITE_FIREBASE_APP_CHECK_PROVIDER: 'recaptcha-v2' },
+      },
+      {
+        label: 'Production forbidden debug token',
+        env: { ...VALID_PROD_ENV, VITE_FIREBASE_APP_CHECK_DEBUG_TOKEN: secretDebugToken },
+      },
+      {
+        label: 'Preview missing App Check site key',
+        env: { ...validPreviewEnv, VITE_FIREBASE_APP_CHECK_SITE_KEY: '' },
+      },
+      {
+        label: 'Preview invalid App Check provider',
+        env: { ...validPreviewEnv, VITE_FIREBASE_APP_CHECK_PROVIDER: 'unsupported-provider' },
+      },
+      {
+        label: 'Preview forbidden debug token',
+        env: { ...validPreviewEnv, VITE_FIREBASE_APP_CHECK_DEBUG_TOKEN: secretDebugToken },
+      },
+    ];
+
+    for (const tc of invalidRequiredCases) {
+      const resolved = resolveFirebaseConfig(tc.env, appletConfig);
+      assert.equal(resolved.isConfigured, true, `Base Firebase config should resolve for: ${tc.label}`);
+      assert.equal(resolved.appCheck.required, true, `App Check must be required for: ${tc.label}`);
+      assert.equal(resolved.appCheck.isConfigured, false, `App Check must be unconfigured for: ${tc.label}`);
+
+      const harness = createMockSdkHarness();
+      const client = createFirebaseClientManager(resolved, { sdk: harness.sdk });
+      assert.equal(client.getFirebaseFunctions(), null, `Functions must fail closed for: ${tc.label}`);
+      assert.equal(client.getFirebaseFunctions(), null, `Repeated Functions call must remain blocked for: ${tc.label}`);
+      assert.equal(harness.calls.getFunctions, 0, `getFunctions must not be invoked for: ${tc.label}`);
+      assert.equal(harness.calls.initializeAppCheck.length, 0);
+      assert.equal(harness.browserGlobal.FIREBASE_APPCHECK_DEBUG_TOKEN, undefined);
+      assert.equal(harness.calls.errorLogs.length, 1);
+      assertLogsSanitized(harness.calls.errorLogs, [
+        VALID_PROD_ENV.VITE_FIREBASE_APP_CHECK_SITE_KEY!,
+        VALID_PROD_ENV.VITE_FIREBASE_API_KEY!,
+        secretDebugToken,
+      ]);
+    }
+
+    // 13d. Non-browser runtime where required App Check cannot initialize also blocks Functions fail-closed.
+    const noBrowserHarness = createMockSdkHarness();
+    const noBrowserClient = createFirebaseClientManager(validProd, {
+      sdk: {
+        ...noBrowserHarness.sdk,
+        getBrowserGlobal: () => null,
+      },
+    });
+    assert.equal(noBrowserClient.getFirebaseFunctions(), null);
+    assert.equal(noBrowserHarness.calls.getFunctions, 0);
+    assert.equal(noBrowserHarness.calls.errorLogs.length, 1);
+    assertLogsSanitized(noBrowserHarness.calls.errorLogs, [
+      VALID_PROD_ENV.VITE_FIREBASE_APP_CHECK_SITE_KEY!,
+      VALID_PROD_ENV.VITE_FIREBASE_API_KEY!,
+    ]);
+
+    // 13e. Valid production and preview App Check still permit Functions initialization with zero debug tokens.
+    const validProdHarness = createMockSdkHarness();
+    const validProdClient = createFirebaseClientManager(validProd, { sdk: validProdHarness.sdk });
+    const prodFn1 = validProdClient.getFirebaseFunctions();
+    const prodFn2 = validProdClient.getFirebaseFunctions();
+    assert.ok(prodFn1);
+    assert.strictEqual(prodFn1, prodFn2);
+    assert.equal(validProdHarness.calls.initializeAppCheck.length, 1);
+    assert.equal(validProdHarness.calls.getFunctions, 1);
+    assert.equal(validProdHarness.browserGlobal.FIREBASE_APPCHECK_DEBUG_TOKEN, undefined);
+    assert.equal(validProdClient.getAppCheckStatus().initialized, true);
+    assert.equal(validProdHarness.calls.errorLogs.length, 0);
+
+    const validPreviewHarness = createMockSdkHarness();
+    const validPreviewClient = createFirebaseClientManager(validPreview, {
+      sdk: validPreviewHarness.sdk,
+    });
+    const previewFn = validPreviewClient.getFirebaseFunctions();
+    assert.ok(previewFn);
+    assert.equal(validPreviewHarness.calls.initializeAppCheck.length, 1);
+    assert.equal(validPreviewHarness.calls.getFunctions, 1);
+    assert.equal(validPreviewHarness.browserGlobal.FIREBASE_APPCHECK_DEBUG_TOKEN, undefined);
+    assert.equal(validPreviewClient.getAppCheckStatus().initialized, true);
+    assert.equal(validPreviewHarness.calls.errorLogs.length, 0);
+
+    // 13f. Development, test, and emulator behavior remains unchanged (App Check optional).
+    const devResolved = resolveFirebaseConfig(VALID_DEV_ENV, appletConfig);
+    assert.equal(devResolved.appCheck.required, false);
+    const devHarness = createMockSdkHarness();
+    const devClient = createFirebaseClientManager(devResolved, { sdk: devHarness.sdk });
+    assert.equal(devClient.getFirebaseAppCheck(), null);
+    assert.ok(devClient.getFirebaseFunctions());
+    assert.equal(devHarness.calls.getFunctions, 1);
+    assert.equal(devHarness.calls.connectFunctionsEmulator.length, 0);
+
+    const testEnvResolved = resolveFirebaseConfig(
+      {
+        ...VALID_DEV_ENV,
+        MODE: 'test',
+        DEV: false,
+        PROD: false,
+        VITE_APP_ENV: 'test',
+      },
+      appletConfig
+    );
+    assert.equal(testEnvResolved.environment, 'test');
+    assert.equal(testEnvResolved.appCheck.required, false);
+    const testEnvHarness = createMockSdkHarness();
+    const testEnvClient = createFirebaseClientManager(testEnvResolved, { sdk: testEnvHarness.sdk });
+    assert.equal(testEnvClient.getFirebaseAppCheck(), null);
+    assert.ok(testEnvClient.getFirebaseFunctions());
+    assert.equal(testEnvHarness.calls.getFunctions, 1);
+    assert.equal(testEnvHarness.calls.connectFunctionsEmulator.length, 0);
+
+    const emulatorResolved = resolveFirebaseConfig(
+      {
+        MODE: 'development',
+        DEV: true,
+        VITE_USE_FIREBASE_EMULATORS: 'true',
+        VITE_FIREBASE_PROJECT_ID: 'demo-priya-furniture',
+      },
+      appletConfig
+    );
+    assert.equal(emulatorResolved.appCheck.required, false);
+    const emulatorHarness = createMockSdkHarness();
+    const emulatorClient = createFirebaseClientManager(emulatorResolved, {
+      sdk: emulatorHarness.sdk,
+    });
+    assert.equal(emulatorClient.getFirebaseAppCheck(), null);
+    assert.ok(emulatorClient.getFirebaseFunctions());
+    assert.equal(emulatorHarness.calls.getFunctions, 1);
+    assert.deepEqual(emulatorHarness.calls.connectFunctionsEmulator, [
+      { host: '127.0.0.1', port: 5001 },
+    ]);
   });
 
   console.log(`\nALL ${passed} SEC-03 FIREBASE ENVIRONMENT ISOLATION & APP CHECK TESTS PASSED!`);

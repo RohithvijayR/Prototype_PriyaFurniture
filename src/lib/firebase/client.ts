@@ -251,10 +251,14 @@ export function createFirebaseClientManager(
       }
 
       const provider = sdk.createAppCheckProvider(appCheckConfig.provider, appCheckConfig.siteKey);
-      cachedAppCheck = sdk.initializeAppCheck(app, {
+      const initializedAppCheck = sdk.initializeAppCheck(app, {
         provider,
         isTokenAutoRefreshEnabled: true,
       });
+      if (!initializedAppCheck) {
+        throw new Error('App Check SDK returned an empty instance.');
+      }
+      cachedAppCheck = initializedAppCheck;
     } catch {
       appCheckInitFailed = true;
       cachedAppCheck = null;
@@ -356,7 +360,14 @@ export function createFirebaseClientManager(
 
     // Ensure App Check is initialized prior to callable invocation so Firebase SDK
     // automatically attaches the `X-Firebase-AppCheck` header on supported endpoints.
-    getFirebaseAppCheck();
+    // Fail closed in environments where App Check is required (production and preview).
+    const appCheck = getFirebaseAppCheck();
+    if (resolved.appCheck.required && !appCheck) {
+      logAppCheckFailureOnce(
+        `[FirebaseAppCheck] Blocking Firebase Functions initialization in ${resolved.environment} because required App Check is unavailable (${getAppCheckStatus().errorCode ?? 'UNINITIALIZED'}).`
+      );
+      return null;
+    }
 
     if (!cachedFunctions) {
       cachedFunctions = sdk.getFunctions(app, functionsRegion);
