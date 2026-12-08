@@ -9,7 +9,9 @@ import {
   QuotationValidationError,
   validateQuotationRequestSubmission,
   type ValidatedQuotationRequestDraft,
+  type ValidatedQuotationProductSnapshot,
 } from './quotationValidation';
+import { TRUSTED_CATALOGUE_BY_ID } from '../catalogue/generatedCatalogue';
 
 export const QUOTATION_REQUESTS_COLLECTION = 'quotationRequests';
 
@@ -126,7 +128,7 @@ export interface QuotationOperationalLogEvent {
     | 'quotation_submission_payload_rejected'
     | 'quotation_submission_duplicate'
     | 'quotation_submission_store_error';
-  source: 'local_block_cache' | 'firestore_transaction' | 'payload_guard' | 'validation';
+  source: 'local_block_cache' | 'firestore_transaction' | 'payload_guard' | 'validation' | 'trusted_catalogue';
   isAuthenticated: boolean;
   hasAppCheck: boolean;
   bucketKind?: RateLimitBucketKind;
@@ -976,6 +978,55 @@ export function createFirestoreQuotationStorePort(
   };
 }
 
+/**
+ * SEC-04: Rebuild product metadata from the server-generated catalogue.
+ * Customer-controlled quantity and customization fields are preserved.
+ */
+function resolveTrustedProductSnapshots(
+  products: ValidatedQuotationProductSnapshot[],
+): ValidatedQuotationProductSnapshot[] {
+  return products.map((item, index) => {
+    if (item.productId === 'custom' || item.categoryId === 'custom') {
+      if (item.productId !== 'custom' || item.categoryId !== 'custom') {
+        throw new QuotationValidationError(
+          'INVALID_ARGUMENT',
+          `requestedProducts[${index}] has an invalid custom product identity.`,
+        );
+      }
+
+      return {
+        ...item,
+        productId: 'custom',
+        categoryId: 'custom',
+        categoryName: 'Custom / Other Category',
+        productCode: 'CUSTOM',
+        productName: 'Custom / Other Category Furniture Requirement',
+        indicativeBaseRateInr: null,
+        imagePath: null,
+      };
+    }
+
+    const trusted = TRUSTED_CATALOGUE_BY_ID.get(item.productId);
+
+    if (!trusted || !trusted.isActive || trusted.categoryId !== item.categoryId) {
+      throw new QuotationValidationError(
+        'INVALID_ARGUMENT',
+        `requestedProducts[${index}] does not reference an available catalogue product.`,
+      );
+    }
+
+    return {
+      ...item,
+      categoryId: trusted.categoryId as ValidatedQuotationProductSnapshot['categoryId'],
+      categoryName: trusted.categoryName,
+      productCode: trusted.productCode,
+      productName: trusted.productName,
+      indicativeBaseRateInr: trusted.indicativeBaseRateInr,
+      imagePath: trusted.imagePath,
+    };
+  });
+}
+
 export interface QuotationSubmissionServiceDeps {
   store: QuotationSubmissionStorePort;
   config?: QuotationRateLimitConfig;
@@ -1080,7 +1131,32 @@ export class QuotationSubmissionService {
       throw new QuotationSubmissionError('INVALID_ARGUMENT', 'Invalid quotation request payload.');
     }
 
-    // 4. Atomic Firestore transaction: rate-limit check + duplicate-ID check + document creation.
+    // 4. SEC-04: Never persist client-supplied product metadata as authoritative.
+    try {
+      validated.requestedProducts = resolveTrustedProductSnapshots(
+        validated.requestedProducts,
+      );
+    } catch (error) {
+      const reasonCode =
+        error instanceof QuotationValidationError ? error.code : 'INVALID_ARGUMENT';
+      this.emitOperationalLog({
+        event: 'quotation_submission_payload_rejected',
+        source: 'trusted_catalogue',
+        isAuthenticated,
+        hasAppCheck: context.hasAppCheck,
+        reasonCode,
+        timestampIso: now.toISOString(),
+      });
+      if (error instanceof QuotationValidationError) {
+        throw new QuotationSubmissionError('INVALID_ARGUMENT', error.message, error.code);
+      }
+      throw new QuotationSubmissionError(
+        'INVALID_ARGUMENT',
+        'Invalid quotation product selection.',
+      );
+    }
+
+    // 5. Atomic Firestore transaction: rate-limit check + duplicate-ID check + document creation.
     let outcome: AtomicQuotationCommitOutcome;
     try {
       outcome = await this.deps.store.commitQuotationWithRateLimit({

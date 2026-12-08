@@ -763,6 +763,22 @@ async function runFullEmulatorIntegration(): Promise<void> {
       });
       assert.equal(createResp.httpStatus, 200, `submitQuotationRequest failed: ${JSON.stringify(createResp)}`);
 
+      // SEC-04: Verify Firestore stores trusted catalogue metadata, not forged client values.
+      const storedQuotation = await adminDb.collection('quotationRequests').doc(custQrId).get();
+      assert.equal(storedQuotation.exists, true);
+
+      const storedProduct = storedQuotation.data()?.requestedProducts?.[0];
+      assert.equal(storedProduct?.productName, 'Quilted Unisex Styling Chair — PF 002');
+      assert.equal(storedProduct?.categoryName, 'Barber Chairs');
+      assert.equal(storedProduct?.productCode, 'PF 002');
+      assert.equal(storedProduct?.indicativeBaseRateInr, 21600);
+      assert.equal(storedProduct?.imagePath, '/assets/catalogue/barber-chairs/pf-002.jpg');
+
+      // Customer-controlled fields must remain intact.
+      assert.equal(storedProduct?.quantity, 2);
+      assert.equal(storedProduct?.materialFinishPreferences, 'Charcoal Leatherette');
+      console.log('  PASS: SEC-04: Firestore persists trusted catalogue metadata instead of forged client values');
+
       // 3. Duplicate ID submission is rejected with ALREADY_EXISTS
       const dupResp = await callCloudFunction('submitQuotationRequest', draftPayload, custToken, {
         appCheckToken: validAppCheckToken,

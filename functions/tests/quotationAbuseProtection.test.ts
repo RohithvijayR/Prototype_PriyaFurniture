@@ -265,6 +265,127 @@ async function runTests(): Promise<void> {
     console.log(`  PASS: ${name}`);
   };
 
+  await run('SEC-04: forged catalogue metadata is replaced with trusted server values while customer inputs are preserved', async () => {
+    const store = new InMemoryTransactionalQuotationStore();
+    const service = new QuotationSubmissionService({
+      store,
+      config: makeTestConfig(),
+      now: () => new Date('2026-12-08T12:00:00.000Z'),
+    });
+
+    const payload = makeValidPayload('qr_sec04_forged_metadata');
+    const products = payload.requestedProducts as Array<Record<string, unknown>>;
+    Object.assign(products[0], {
+      categoryName: 'Forged Category',
+      productCode: 'EVIL-999',
+      productName: 'Forged Premium Chair',
+      indicativeBaseRateInr: 1,
+      imagePath: '/assets/catalogue/attacker/forged.jpg',
+    });
+
+    await service.submit(
+      {
+        authenticatedUid: null,
+        hasAppCheck: true,
+        rawRequest: { headers: { 'x-forwarded-for': '203.0.113.201' } },
+      },
+      payload,
+    );
+
+    const saved = store.quotations.get('qr_sec04_forged_metadata');
+    assert.ok(saved, 'Quotation should be persisted');
+    const product = saved.requestedProducts[0];
+
+    assert.equal(product.productId, 'barber-chairs-pf-002');
+    assert.equal(product.categoryId, 'barber-chairs');
+    assert.equal(product.categoryName, 'Barber Chairs');
+    assert.equal(product.productCode, 'PF 002');
+    assert.equal(product.productName, 'Quilted Unisex Styling Chair — PF 002');
+    assert.equal(product.indicativeBaseRateInr, 21600);
+    assert.equal(product.imagePath, '/assets/catalogue/barber-chairs/pf-002.jpg');
+
+    assert.equal(product.quantity, 2);
+    assert.equal(product.customizationDetails, 'Matte black finish');
+    assert.equal(product.dimensions, 'Standard');
+    assert.equal(product.materialFinishPreferences, 'Charcoal leatherette');
+  });
+
+  await run('SEC-04: unknown and category-mismatched product IDs are rejected before any store writes', async () => {
+    const store = new InMemoryTransactionalQuotationStore();
+    const service = new QuotationSubmissionService({
+      store,
+      config: makeTestConfig(),
+    });
+    const context = {
+      authenticatedUid: null,
+      hasAppCheck: true,
+      rawRequest: { headers: { 'x-forwarded-for': '203.0.113.202' } },
+    };
+
+    const unknown = makeValidPayload('qr_sec04_unknown');
+    (unknown.requestedProducts as Array<Record<string, unknown>>)[0].productId =
+      'barber-chairs-does-not-exist';
+    await expectSubmissionError('unknown catalogue product', 'INVALID_ARGUMENT', () =>
+      service.submit(context, unknown),
+    );
+
+    const mismatched = makeValidPayload('qr_sec04_category_mismatch');
+    (mismatched.requestedProducts as Array<Record<string, unknown>>)[0].categoryId =
+      'facial-beds';
+    await expectSubmissionError('category mismatch', 'INVALID_ARGUMENT', () =>
+      service.submit(context, mismatched),
+    );
+
+    assert.equal(store.quotations.size, 0);
+    assert.equal(store.writeCount, 0);
+  });
+
+  await run('SEC-04: custom furniture requests are rebuilt with canonical server metadata', async () => {
+    const store = new InMemoryTransactionalQuotationStore();
+    const service = new QuotationSubmissionService({
+      store,
+      config: makeTestConfig(),
+    });
+
+    const payload = makeValidPayload('qr_sec04_custom');
+    const products = payload.requestedProducts as Array<Record<string, unknown>>;
+    Object.assign(products[0], {
+      productId: 'custom',
+      categoryId: 'custom',
+      categoryName: 'Attacker Supplied Category',
+      productCode: 'CUSTOM',
+      productName: 'Attacker Supplied Product',
+      indicativeBaseRateInr: 999999,
+      imagePath: '/assets/catalogue/attacker/custom.jpg',
+    });
+
+    await service.submit(
+      {
+        authenticatedUid: null,
+        hasAppCheck: true,
+        rawRequest: { headers: { 'x-forwarded-for': '203.0.113.203' } },
+      },
+      payload,
+    );
+
+    const saved = store.quotations.get('qr_sec04_custom');
+    assert.ok(saved, 'Custom quotation should be persisted');
+    const product = saved.requestedProducts[0];
+
+    assert.equal(product.productId, 'custom');
+    assert.equal(product.categoryId, 'custom');
+    assert.equal(product.categoryName, 'Custom / Other Category');
+    assert.equal(product.productCode, 'CUSTOM');
+    assert.equal(
+      product.productName,
+      'Custom / Other Category Furniture Requirement',
+    );
+    assert.equal(product.indicativeBaseRateInr, null);
+    assert.equal(product.imagePath, null);
+    assert.equal(product.quantity, 2);
+    assert.equal(product.customizationDetails, 'Matte black finish');
+  });
+
   console.log('=== SEC-02 Public Quotation Abuse Protection Unit & Regression Tests ===');
 
   await run('HMAC salt security: production fails closed on missing/weak/placeholder salts without exposing secrets', () => {

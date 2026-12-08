@@ -1,0 +1,611 @@
+// AUTO-GENERATED FILE. DO NOT EDIT MANUALLY.
+// Source: src/data/catalogues/*
+// Regenerate with: npx tsx functions/scripts/generateCatalogue.ts
+
+export interface TrustedCatalogueProduct {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  productCode: string;
+  productName: string;
+  indicativeBaseRateInr: number | null;
+  imagePath: string | null;
+  isActive: boolean;
+}
+
+export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
+  {
+    "id": "pedicure-manicure-pf-001",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 001",
+    "productName": "Pedicure & Manicure Station — PF 001",
+    "indicativeBaseRateInr": 25000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-001.jpg",
+    "isActive": true
+  },
+  {
+    "id": "pedicure-manicure-pf-002",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 002",
+    "productName": "Pedicure & Manicure Complete Set — PF 002",
+    "indicativeBaseRateInr": 27000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-002.jpg",
+    "isActive": true
+  },
+  {
+    "id": "pedicure-manicure-pf-003",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 003",
+    "productName": "Drop-Down Tray Pedicure & Manicure Chair — PF 003",
+    "indicativeBaseRateInr": 12000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-003.jpg",
+    "isActive": true
+  },
+  {
+    "id": "pedicure-manicure-pf-004",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 004",
+    "productName": "Compact Integrated-Bowl Station — PF 004",
+    "indicativeBaseRateInr": 15000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-004.jpg",
+    "isActive": true
+  },
+  {
+    "id": "pedicure-manicure-pf-005",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 005",
+    "productName": "Wood-Finish Contrast Manicure & Pedicure Station — PF 005",
+    "indicativeBaseRateInr": 17000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-005.jpg",
+    "isActive": true
+  },
+  {
+    "id": "pedicure-manicure-pf-006",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 006",
+    "productName": "Spa Pedicure & Manicure Station with Foot Tub — PF 006",
+    "indicativeBaseRateInr": 35000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-006.jpg",
+    "isActive": true
+  },
+  {
+    "id": "pedicure-manicure-pf-007",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 007",
+    "productName": "Sliding-Track Pedicure & Manicure Unit — PF 007",
+    "indicativeBaseRateInr": 20000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-007.jpg",
+    "isActive": true
+  },
+  {
+    "id": "pedicure-manicure-pf-008",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 008",
+    "productName": "Slide-Out Foot Tub Pedicure & Manicure Chair — PF 008",
+    "indicativeBaseRateInr": 45000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-008.jpg",
+    "isActive": true
+  },
+  {
+    "id": "pedicure-manicure-pf-009",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 009",
+    "productName": "Flip-Armrest Wheeled Pedicure & Manicure Station — PF 009",
+    "indicativeBaseRateInr": 47000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-009.jpg",
+    "isActive": true
+  },
+  {
+    "id": "pedicure-manicure-pf-010",
+    "categoryId": "pedicure-manicure",
+    "categoryName": "Pedicure & Manicure Stations",
+    "productCode": "PF 010",
+    "productName": "Diamond-Quilted Glass Bowl Station — PF 010",
+    "indicativeBaseRateInr": 12000,
+    "imagePath": "/assets/catalogue/pedicure-manicure/pf-010.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-001",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 001",
+    "productName": "Multipurpose Unisex Styling Chair — PF 001",
+    "indicativeBaseRateInr": 20000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-001.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-002",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 002",
+    "productName": "Quilted Unisex Styling Chair — PF 002",
+    "indicativeBaseRateInr": 21600,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-002.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-003",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 003",
+    "productName": "Heavy-Duty Dual-Lever Barber Chair — PF 003",
+    "indicativeBaseRateInr": 21000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-003.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-004",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 004",
+    "productName": "Reclining Multipurpose Barber Chair — PF 004",
+    "indicativeBaseRateInr": 12500,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-004.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-005",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 005",
+    "productName": "Stainless Steel Support Barber Chair — PF 005",
+    "indicativeBaseRateInr": 13000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-005.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-006",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 006",
+    "productName": "Stainless Steel Armrest Styling Chair — PF 006",
+    "indicativeBaseRateInr": 13000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-006.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-007",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 007",
+    "productName": "Square-Arm Hydraulic Barber Chair — PF 007",
+    "indicativeBaseRateInr": 13000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-007.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-008",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 008",
+    "productName": "Classic Chrome-Accent Barber Chair — PF 008",
+    "indicativeBaseRateInr": 40000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-008.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-009",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 009",
+    "productName": "Diamond-Side Hydraulic Chair — PF 009",
+    "indicativeBaseRateInr": 25000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-009.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-010",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 010",
+    "productName": "Laidback Hydraulic Barber Chair — PF 010",
+    "indicativeBaseRateInr": 14000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-010.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-011",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 011",
+    "productName": "Box-Quilted Hydraulic Styling Chair — PF 011",
+    "indicativeBaseRateInr": 16000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-011.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-012",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 012",
+    "productName": "Smooth-Profile Hydraulic Chair — PF 012",
+    "indicativeBaseRateInr": 14000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-012.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-013",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 013",
+    "productName": "Manual-Tilt Steel Frame Barber Chair — PF 013",
+    "indicativeBaseRateInr": 7000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-013.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-014",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 014",
+    "productName": "Heavy-Weight Hydraulic Barber Chair — PF 014",
+    "indicativeBaseRateInr": 40000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-014.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-015",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 015",
+    "productName": "Quilted Chrome-Footrest Barber Chair — PF 015",
+    "indicativeBaseRateInr": 40000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-015.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-016",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 016",
+    "productName": "Classic Ivory & Black Barber Chair — PF 016",
+    "indicativeBaseRateInr": 45000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-016.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-017",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 017",
+    "productName": "Dual-Lever MS-Footrest Barber Chair — PF 017",
+    "indicativeBaseRateInr": 22000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-017.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-018",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 018",
+    "productName": "Soft-Cushion Hydraulic Styling Chair — PF 018",
+    "indicativeBaseRateInr": 92000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-018.jpg",
+    "isActive": true
+  },
+  {
+    "id": "barber-chairs-pf-019",
+    "categoryId": "barber-chairs",
+    "categoryName": "Barber Chairs",
+    "productCode": "PF 019",
+    "productName": "Double-Pipe Metal Frame Barber Chair — PF 019",
+    "indicativeBaseRateInr": 4000,
+    "imagePath": "/assets/catalogue/barber-chairs/pf-019.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-001",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 001",
+    "productName": "Powder-Coated MS Frame Hairwash Station — PF 001",
+    "indicativeBaseRateInr": 12000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-001.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-002",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 002",
+    "productName": "Full Lie-Down Hairwash Station — PF 002",
+    "indicativeBaseRateInr": 11500,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-002.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-003",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 003",
+    "productName": "Adjustable-Sink Lounge Hairwash Station — PF 003",
+    "indicativeBaseRateInr": 25000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-003.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-004",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 004",
+    "productName": "Metallic-Accent Wide Hairwash Station — PF 004",
+    "indicativeBaseRateInr": 20000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-004.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-005",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 005",
+    "productName": "Two-Tone Button-Tufted Hairwash Station — PF 005",
+    "indicativeBaseRateInr": 15000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-005.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-006",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 006",
+    "productName": "Wave-Contour Hairwash Station — PF 006",
+    "indicativeBaseRateInr": 12000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-006.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-007",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 007",
+    "productName": "Diamond-Quilted Ceramic Sink Station — PF 007",
+    "indicativeBaseRateInr": 17000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-007.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-008",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 008",
+    "productName": "Warm Brown Diamond-Stitched Station — PF 008",
+    "indicativeBaseRateInr": 21000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-008.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-009",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 009",
+    "productName": "Crystal-Tufted Grid Hairwash Station — PF 009",
+    "indicativeBaseRateInr": 15000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-009.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-010",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 010",
+    "productName": "Diamond-Textured Green Leatherette Station — PF 010",
+    "indicativeBaseRateInr": 17000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-010.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-011",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 011",
+    "productName": "Steel-Handle Armrest Hairwash Station — PF 011",
+    "indicativeBaseRateInr": 15000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-011.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-012",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 012",
+    "productName": "Box-Quilted Contrast Hairwash Station — PF 012",
+    "indicativeBaseRateInr": 21000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-012.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-013",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 013",
+    "productName": "All-Black Box-Quilted Hairwash Station — PF 013",
+    "indicativeBaseRateInr": 17000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-013.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-014",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 014",
+    "productName": "3-in-1 Hairwash, Manicure & Pedicure Station — PF 014",
+    "indicativeBaseRateInr": 27000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-014.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-015",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 015",
+    "productName": "Complete Fittings Cushioned Hairwash Station — PF 015",
+    "indicativeBaseRateInr": 19000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-015.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-016",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 016",
+    "productName": "Modern Metallic-Armrest Hairwash Station — PF 016",
+    "indicativeBaseRateInr": 19000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-016.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-017",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 017",
+    "productName": "Olive-Green Diamond-Stitched Station — PF 017",
+    "indicativeBaseRateInr": 25000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-017.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-018",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 018",
+    "productName": "Wide Armchair Diamond-Quilted Station — PF 018",
+    "indicativeBaseRateInr": 35000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-018.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-019",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 019",
+    "productName": "All-in-One Hairwash & Pedicure Station — PF 019",
+    "indicativeBaseRateInr": 37000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-019.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-020",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 020",
+    "productName": "Warm Tan All-in-One Hairwash & Pedicure Unit — PF 020",
+    "indicativeBaseRateInr": 35000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-020.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-021",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 021",
+    "productName": "Rising-Legrest Diamond-Quilted Station — PF 021",
+    "indicativeBaseRateInr": 15000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-021.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-022",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 022",
+    "productName": "Saddle-Tan Leatherette Hairwash Chair — PF 022",
+    "indicativeBaseRateInr": 18000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-022.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-023",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 023",
+    "productName": "Complete 3-in-1 Quilted Spa Station — PF 023",
+    "indicativeBaseRateInr": 32000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-023.jpg",
+    "isActive": true
+  },
+  {
+    "id": "hairwash-stations-pf-024",
+    "categoryId": "hairwash-stations",
+    "categoryName": "Hairwash Stations",
+    "productCode": "PF 024",
+    "productName": "Lever-Reclining Legrest Hairwash Station — PF 024",
+    "indicativeBaseRateInr": 21000,
+    "imagePath": "/assets/catalogue/hairwash-stations/pf-024.jpg",
+    "isActive": true
+  },
+  {
+    "id": "facial-beds-pf-001",
+    "categoryId": "facial-beds",
+    "categoryName": "Facial Beds",
+    "productCode": "PF 001",
+    "productName": "Fixed-Leg Facial Bed with Wire Shelf — PF 001",
+    "indicativeBaseRateInr": 5500,
+    "imagePath": "/assets/catalogue/facial-beds/pf-001.jpg",
+    "isActive": true
+  },
+  {
+    "id": "facial-beds-pf-002",
+    "categoryId": "facial-beds",
+    "categoryName": "Facial Beds",
+    "productCode": "PF 002",
+    "productName": "Inclined-Head Heavy-Duty Facial Bed — PF 002",
+    "indicativeBaseRateInr": 7000,
+    "imagePath": "/assets/catalogue/facial-beds/pf-002.jpg",
+    "isActive": true
+  },
+  {
+    "id": "facial-beds-pf-003",
+    "categoryId": "facial-beds",
+    "categoryName": "Facial Beds",
+    "productCode": "PF 003",
+    "productName": "Enclosed Wood Cabinet Facial Bed — PF 003",
+    "indicativeBaseRateInr": 13500,
+    "imagePath": "/assets/catalogue/facial-beds/pf-003.jpg",
+    "isActive": true
+  },
+  {
+    "id": "facial-beds-pf-004",
+    "categoryId": "facial-beds",
+    "categoryName": "Facial Beds",
+    "productCode": "PF 004",
+    "productName": "Foldable Multi-Position Facial Chair Bed — PF 004",
+    "indicativeBaseRateInr": 5500,
+    "imagePath": "/assets/catalogue/facial-beds/pf-004.jpg",
+    "isActive": true
+  },
+  {
+    "id": "facial-beds-pf-005",
+    "categoryId": "facial-beds",
+    "categoryName": "Facial Beds",
+    "productCode": "PF 005",
+    "productName": "Solid Wood Storage & Reclining Facial Bed — PF 005",
+    "indicativeBaseRateInr": 13500,
+    "imagePath": "/assets/catalogue/facial-beds/pf-005.jpg",
+    "isActive": true
+  },
+  {
+    "id": "facial-beds-pf-006",
+    "categoryId": "facial-beds",
+    "categoryName": "Facial Beds",
+    "productCode": "PF 006",
+    "productName": "Heavy-Duty Chrome-Leg Reclining Facial Bed — PF 006",
+    "indicativeBaseRateInr": 7000,
+    "imagePath": "/assets/catalogue/facial-beds/pf-006.jpg",
+    "isActive": true
+  }
+];
+
+export const TRUSTED_CATALOGUE_BY_ID = new Map(
+  TRUSTED_CATALOGUE.map((product) => [product.id, product]),
+);
