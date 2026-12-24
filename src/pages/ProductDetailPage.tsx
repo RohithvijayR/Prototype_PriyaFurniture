@@ -10,17 +10,15 @@ import {
   Minus,
   Plus,
 } from 'lucide-react';
-import {
-  formatIndicativeRate,
-  getProductBySlug,
-  getRelatedProducts,
-} from '../data/catalogue';
+import { formatIndicativeRate } from '../data/catalogue';
+import { useCatalogue } from '../contexts/CatalogueContext';
 import { SafeImage } from '../components/SafeImage';
 import { ProductCard } from '../components/ProductCard';
 import { EDITORIAL_EASE, Reveal } from '../components/MotionPrimitives';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const { getProductBySlug, getRelatedProducts } = useCatalogue();
   const product = slug ? getProductBySlug(slug) : undefined;
   const prefersReducedMotion = useReducedMotion();
 

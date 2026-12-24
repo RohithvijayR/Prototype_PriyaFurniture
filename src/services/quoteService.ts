@@ -10,7 +10,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { getProductBySlug } from '../data/catalogue';
+import { getProductBySlug, type CatalogueProduct } from '../data/catalogue';
 import { getFirebaseAuth, getFirebaseFunctions, getFirestoreDb } from '../lib/firebase/client';
 import {
   FIRESTORE_COLLECTIONS,
@@ -97,7 +97,8 @@ async function withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
 export function buildValidatedQuotePayload(
   input: QuoteFormDraftInput,
   submissionMeta: QuoteSubmissionMeta,
-  userId: string | null = null
+  userId: string | null = null,
+  catalogueProducts?: readonly CatalogueProduct[]
 ): QuoteRequestPayload {
   const cleanId = submissionMeta.quoteId.trim();
   if (
@@ -194,7 +195,11 @@ export function buildValidatedQuotePayload(
       QUOTE_LIMITS.MATERIAL_FINISH_MAX
     );
 
-    const matchedProduct = slug === CUSTOM_PRODUCT_KEY ? null : getProductBySlug(slug);
+    const matchedProduct =
+      slug === CUSTOM_PRODUCT_KEY
+        ? null
+        : catalogueProducts?.find((p) => p.slug === slug || p.id === slug) ??
+          getProductBySlug(slug);
     if (slug !== CUSTOM_PRODUCT_KEY && !matchedProduct) {
       throw new QuoteServiceError(
         'validation',
@@ -291,11 +296,17 @@ interface SubmitQuotationRequestResponse {
  */
 export async function submitQuoteRequest(
   input: QuoteFormDraftInput,
-  submissionMeta: QuoteSubmissionMeta
+  submissionMeta: QuoteSubmissionMeta,
+  catalogueProducts?: readonly CatalogueProduct[]
 ): Promise<QuoteSubmissionResult> {
   const auth = getFirebaseAuth();
   const currentUserId = auth?.currentUser?.uid ?? null;
-  const payload = buildValidatedQuotePayload(input, submissionMeta, currentUserId);
+  const payload = buildValidatedQuotePayload(
+    input,
+    submissionMeta,
+    currentUserId,
+    catalogueProducts
+  );
 
   const functions = getFirebaseFunctions();
   if (!functions) {
@@ -465,5 +476,139 @@ export async function getCustomerQuotationById(
       // Structured diagnostics logged; classify cleanly for UI.
     }
     throw classifyQuotationReadError(error);
+  }
+}
+
+export interface CustomerQuotationLineItem {
+  productCode: string;
+  productName: string;
+  categoryName: string;
+  quantity: number;
+  customizationDetails: string;
+  unitPriceInr: number;
+  lineTotalInr: number;
+}
+
+export interface CustomerQuotationActiveVersion {
+  id: string;
+  versionNumber: number;
+  lineItems: CustomerQuotationLineItem[];
+  subtotalInr: number;
+  discountPercent: number;
+  discountAmountInr: number;
+  freightAndPackingInr: number;
+  taxableAmountInr: number;
+  gstPercent: number;
+  gstAmountInr: number;
+  grandTotalInr: number;
+  validUntilIso: string | null;
+  termsAndConditions: string;
+  sentAtIso: string | null;
+  createdAtIso: string | null;
+  customerDecision: 'approved' | 'declined' | null;
+  customerRespondedAtIso: string | null;
+  customerResponseNote: string | null;
+}
+
+export interface CustomerQuotationVersionHistoryItem {
+  id: string;
+  versionNumber: number;
+  grandTotalInr: number;
+  validUntilIso: string | null;
+  createdAtIso: string | null;
+  customerDecision: 'approved' | 'declined' | null;
+  customerRespondedAtIso: string | null;
+}
+
+export interface CustomerLinkedOrderSummary {
+  orderNumber: string;
+  status: string;
+  expectedDeliveryDateIso: string | null;
+  grandTotalInr: number;
+  advancePaidInr: number;
+  paymentStatus: string;
+}
+
+export interface CustomerQuotationSummaryResponse {
+  status: string;
+  revisionNumber: number;
+  activeVersion: CustomerQuotationActiveVersion | null;
+  versionHistory: CustomerQuotationVersionHistoryItem[];
+  linkedOrder: CustomerLinkedOrderSummary | null;
+}
+
+/**
+ * Fetches the sanitized formal quotation pricing summary, revision history,
+ * and linked sales order status for an authenticated customer's quotation.
+ * Returns `null` cleanly if Cloud Functions are not deployed in the current environment.
+ */
+export async function fetchCustomerQuotationSummary(
+  quotationRequestId: string
+): Promise<CustomerQuotationSummaryResponse | null> {
+  const cleanId = quotationRequestId.trim();
+  if (!isValidFirestoreDocId(cleanId)) return null;
+
+  const functions = getFirebaseFunctions();
+  const auth = getFirebaseAuth();
+  if (!functions || !auth?.currentUser) {
+    return null;
+  }
+
+  try {
+    const callable = httpsCallable<
+      { quotationRequestId: string },
+      CustomerQuotationSummaryResponse
+    >(functions, 'getCustomerQuotationSummary');
+    const result = await withTimeout(
+      callable({ quotationRequestId: cleanId }),
+      'loading formal quotation pricing summary'
+    );
+    return result.data;
+  } catch {
+    // Non-fatal: basic quotation request details remain readable from Firestore.
+    return null;
+  }
+}
+
+/**
+ * Submits the signed-in customer's approval or revision/decline decision on a
+ * prepared formal quotation revision.
+ */
+export async function submitCustomerQuotationResponse(input: {
+  quotationRequestId: string;
+  decision: 'approve' | 'decline';
+  note?: string;
+}): Promise<{ quotationRequestId: string; status: 'approved' | 'declined'; respondedAtIso: string }> {
+  const cleanId = input.quotationRequestId.trim();
+  if (!isValidFirestoreDocId(cleanId)) {
+    throw new QuoteServiceError('validation', 'Invalid quotation identifier.');
+  }
+
+  const functions = getFirebaseFunctions();
+  const auth = getFirebaseAuth();
+  if (!functions || !auth?.currentUser) {
+    throw new QuoteServiceError(
+      'unconfigured',
+      'Online quotation approval is unavailable in this environment. Please confirm with our sales desk directly.',
+      false
+    );
+  }
+
+  try {
+    const callable = httpsCallable<
+      { quotationRequestId: string; decision: 'approve' | 'decline'; note?: string },
+      { quotationRequestId: string; status: 'approved' | 'declined'; respondedAtIso: string }
+    >(functions, 'respondToQuotation');
+    const result = await withTimeout(
+      callable({
+        quotationRequestId: cleanId,
+        decision: input.decision,
+        note: input.note?.trim() || undefined,
+      }),
+      'submitting quotation response'
+    );
+    return result.data;
+  } catch (error) {
+    throw classifyQuoteSubmissionError(error);
   }
 }

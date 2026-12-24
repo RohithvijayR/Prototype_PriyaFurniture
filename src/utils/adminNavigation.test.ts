@@ -28,18 +28,21 @@ function test(name: string, fn: () => void) {
   console.log(`PASS: ${name}`);
 }
 
-test('Sidebar structure contains all 6 groups and 12 required ERP navigation items', () => {
+test('Sidebar structure contains all 6 groups and 15 ERP navigation items', () => {
   assert.equal(ADMIN_NAV_GROUPS.length, 6);
-  assert.equal(ADMIN_NAV_ITEMS.length, 12);
+  assert.equal(ADMIN_NAV_ITEMS.length, 15);
 
   const expectedLabels = [
     'Dashboard',
+    'Enquiries',
     'Quotations',
+    'Orders',
     'Customers',
     'Products',
     'Categories',
     'Inventory',
     'Manufacturing',
+    'Reports & Analytics',
     'Billing',
     'Accounting',
     'Staff & Users',
@@ -50,11 +53,25 @@ test('Sidebar structure contains all 6 groups and 12 required ERP navigation ite
     ADMIN_NAV_ITEMS.map((item) => item.label),
     expectedLabels
   );
+  for (const item of ADMIN_NAV_ITEMS) {
+    assert.equal(
+      item.isPlaceholder,
+      false,
+      `ERP module ${item.id} should be active and not a placeholder`
+    );
+  }
 });
 
 test('Route resolver maps exact paths, trailing slashes, and fallback routes accurately', () => {
   assert.equal(resolveAdminNavItem('/admin').id, 'dashboard');
   assert.equal(resolveAdminNavItem('/admin/').id, 'dashboard');
+  assert.equal(resolveAdminNavItem('/admin/enquiries').id, 'enquiries');
+  assert.equal(resolveAdminNavItem('/admin/orders').id, 'orders');
+  assert.equal(resolveAdminNavItem('/admin/inventory').id, 'inventory');
+  assert.equal(resolveAdminNavItem('/admin/manufacturing').id, 'manufacturing');
+  assert.equal(resolveAdminNavItem('/admin/billing').id, 'billing');
+  assert.equal(resolveAdminNavItem('/admin/accounting').id, 'accounting');
+  assert.equal(resolveAdminNavItem('/admin/reports').id, 'reports');
   assert.equal(resolveAdminNavItem('/admin/users').id, 'users');
   assert.equal(resolveAdminNavItem('/admin/roles').id, 'roles');
   assert.equal(resolveAdminNavItem('/admin/quotations/').id, 'quotations');

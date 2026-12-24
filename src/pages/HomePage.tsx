@@ -6,9 +6,8 @@ import {
   BRAND_MEDIA,
   CATALOGUE_CONTACT,
   CATEGORIES,
-  PRODUCTS,
-  getProductsByCategory,
 } from '../data/catalogue';
+import { useCatalogue } from '../contexts/CatalogueContext';
 import { ProductCard } from '../components/ProductCard';
 import { SafeImage } from '../components/SafeImage';
 import { EDITORIAL_EASE, Reveal } from '../components/MotionPrimitives';
@@ -37,7 +36,7 @@ const CUSTOM_PROCESS = [
     step: '01',
     title: 'Select Model Codes or Share Brief',
     description:
-      `Choose directly from our ${PRODUCTS.length} models across ${CATEGORIES.length} published collections—each organised by its category PF code—or submit bespoke spatial specifications for your site.`,
+      `Choose directly from our published models across ${CATEGORIES.length} collections—each organised by its category PF code—or submit bespoke spatial specifications for your site.`,
   },
   {
     step: '02',
@@ -92,9 +91,10 @@ const FEATURED_SLUGS = [
 ];
 
 export function HomePage() {
+  const { products, getProductsByCategory } = useCatalogue();
   const featuredProducts = FEATURED_SLUGS.map((slug) =>
-    PRODUCTS.find((p) => p.slug === slug)
-  ).filter((p): p is (typeof PRODUCTS)[number] => Boolean(p));
+    products.find((p) => p.slug === slug)
+  ).filter((p): p is (typeof products)[number] => Boolean(p));
 
   const heroRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -250,7 +250,7 @@ export function HomePage() {
               to="/catalogue"
               className="group inline-flex items-center gap-2 text-sm font-medium text-[#202735] hover:text-[#9B4D17] transition-colors whitespace-nowrap shrink-0 pb-1 border-b border-[#202735]/30 hover:border-[#9B4D17]"
             >
-              <span>View All {PRODUCTS.length} Products</span>
+              <span>View All {products.length} Products</span>
               <ArrowUpRight
                 className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 aria-hidden="true"
@@ -396,7 +396,7 @@ export function HomePage() {
               <div className="grid grid-cols-3 gap-6 pt-8 border-t border-[#D9CBB8]">
                 <div>
                   <p className="font-display text-2xl sm:text-3xl font-medium text-[#202735] tabular-nums">
-                    {PRODUCTS.length} Models
+                    {products.length} Models
                   </p>
                   <p className="text-xs sm:text-sm text-[#586070] mt-1">
                     Live across 4 published catalogues
@@ -570,7 +570,7 @@ export function HomePage() {
                   <div>
                     <dt className="text-xs text-[#D9CBB8]/75 mb-0.5">Published Collections</dt>
                     <dd className="text-sm text-[#F5F0E8] tabular-nums">
-                      {PRODUCTS.length} models across {CATEGORIES.length} catalogues
+                      {products.length} models across {CATEGORIES.length} catalogues
                     </dd>
                   </div>
                   <div>

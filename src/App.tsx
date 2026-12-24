@@ -1,8 +1,9 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, type ReactElement } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
 import { AuthProvider } from './contexts/AuthContext';
 import { AuthorizationProvider } from './contexts/AuthorizationContext';
+import { CatalogueProvider } from './contexts/CatalogueContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
@@ -23,7 +24,19 @@ import { QuotationDetailPage } from './pages/QuotationDetailPage';
 import { AdminProtectedRoute } from './components/admin/AdminProtectedRoute';
 import { AdminLayout } from './components/admin/AdminLayout';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminModulePlaceholderPage } from './pages/admin/AdminModulePlaceholderPage';
+import { AdminEnquiriesPage } from './pages/admin/AdminEnquiriesPage';
+import { AdminQuotationsPage } from './pages/admin/AdminQuotationsPage';
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
+import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
+import { AdminProductsPage } from './pages/admin/AdminProductsPage';
+import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
+import { AdminInventoryPage } from './pages/admin/AdminInventoryPage';
+import { AdminManufacturingPage } from './pages/admin/AdminManufacturingPage';
+import { AdminBillingPage } from './pages/admin/AdminBillingPage';
+import { AdminAccountingPage } from './pages/admin/AdminAccountingPage';
+import { AdminReportsPage } from './pages/admin/AdminReportsPage';
+import { AdminRolesPage } from './pages/admin/AdminRolesPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { AdminStaffAccessPage } from './pages/admin/AdminStaffAccessPage';
 import { ADMIN_MODULES, type AdminModuleId } from './utils/adminNavigation';
 import { getRouterBasename } from './utils/assetPath';
@@ -138,13 +151,16 @@ function AnimatedRoutes() {
   );
 }
 
-function renderProtectedAdminModule(moduleId: Exclude<AdminModuleId, 'dashboard'>) {
+function renderProtectedAdminElement(
+  moduleId: Exclude<AdminModuleId, 'dashboard'>,
+  element: ReactElement
+) {
   return (
     <AdminProtectedRoute
       requiredPermissions={ADMIN_MODULES[moduleId].requiredPermissions}
       embeddedFallback
     >
-      <AdminModulePlaceholderPage moduleId={moduleId} />
+      {element}
     </AdminProtectedRoute>
   );
 }
@@ -161,27 +177,20 @@ function AdminRoutes() {
         }
       >
         <Route index element={<AdminDashboardPage />} />
-        <Route path="quotations" element={renderProtectedAdminModule('quotations')} />
-        <Route path="customers" element={renderProtectedAdminModule('customers')} />
-        <Route path="products" element={renderProtectedAdminModule('products')} />
-        <Route path="categories" element={renderProtectedAdminModule('categories')} />
-        <Route path="inventory" element={renderProtectedAdminModule('inventory')} />
-        <Route path="manufacturing" element={renderProtectedAdminModule('manufacturing')} />
-        <Route path="billing" element={renderProtectedAdminModule('billing')} />
-        <Route path="accounting" element={renderProtectedAdminModule('accounting')} />
-        <Route
-          path="users"
-          element={
-            <AdminProtectedRoute
-              requiredPermissions={ADMIN_MODULES.users.requiredPermissions}
-              embeddedFallback
-            >
-              <AdminStaffAccessPage />
-            </AdminProtectedRoute>
-          }
-        />
-        <Route path="roles" element={renderProtectedAdminModule('roles')} />
-        <Route path="settings" element={renderProtectedAdminModule('settings')} />
+        <Route path="enquiries" element={renderProtectedAdminElement('enquiries', <AdminEnquiriesPage />)} />
+        <Route path="quotations" element={renderProtectedAdminElement('quotations', <AdminQuotationsPage />)} />
+        <Route path="orders" element={renderProtectedAdminElement('orders', <AdminOrdersPage />)} />
+        <Route path="customers" element={renderProtectedAdminElement('customers', <AdminCustomersPage />)} />
+        <Route path="products" element={renderProtectedAdminElement('products', <AdminProductsPage />)} />
+        <Route path="categories" element={renderProtectedAdminElement('categories', <AdminCategoriesPage />)} />
+        <Route path="inventory" element={renderProtectedAdminElement('inventory', <AdminInventoryPage />)} />
+        <Route path="manufacturing" element={renderProtectedAdminElement('manufacturing', <AdminManufacturingPage />)} />
+        <Route path="reports" element={renderProtectedAdminElement('reports', <AdminReportsPage />)} />
+        <Route path="billing" element={renderProtectedAdminElement('billing', <AdminBillingPage />)} />
+        <Route path="accounting" element={renderProtectedAdminElement('accounting', <AdminAccountingPage />)} />
+        <Route path="users" element={renderProtectedAdminElement('users', <AdminStaffAccessPage />)} />
+        <Route path="roles" element={renderProtectedAdminElement('roles', <AdminRolesPage />)} />
+        <Route path="settings" element={renderProtectedAdminElement('settings', <AdminSettingsPage />)} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>
@@ -220,9 +229,11 @@ export default function App() {
     <BrowserRouter basename={basename}>
       <AuthProvider>
         <AuthorizationProvider>
-          <LoadingScreen visible={showPreloader} onComplete={handleLoadingComplete} />
-          <ScrollToTop />
-          <AppShell />
+          <CatalogueProvider>
+            <LoadingScreen visible={showPreloader} onComplete={handleLoadingComplete} />
+            <ScrollToTop />
+            <AppShell />
+          </CatalogueProvider>
         </AuthorizationProvider>
       </AuthProvider>
     </BrowserRouter>

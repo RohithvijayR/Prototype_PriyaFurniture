@@ -5,9 +5,8 @@ import { Search, X, ArrowRight, FileText } from 'lucide-react';
 import {
   CATEGORIES,
   CategoryId,
-  PRODUCTS,
-  getProductsByCategory,
 } from '../data/catalogue';
+import { useCatalogue } from '../contexts/CatalogueContext';
 import { ProductCard } from '../components/ProductCard';
 import { ProductCardSkeleton } from '../components/ProductCardSkeleton';
 import { EDITORIAL_EASE, Reveal } from '../components/MotionPrimitives';
@@ -19,6 +18,7 @@ const VALID_CATEGORIES: FilterValue[] = ['all', ...CATEGORIES.map((c) => c.id)];
 export function CataloguePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
+  const { products, getProductsByCategory } = useCatalogue();
 
   const initialCategoryParam = searchParams.get('category') as FilterValue | null;
   const initialCategory: FilterValue =
@@ -69,7 +69,7 @@ export function CataloguePage() {
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return PRODUCTS.filter((product) => {
+    return products.filter((product) => {
       const matchesCategory =
         selectedCategory === 'all' || product.categoryId === selectedCategory;
       if (!matchesCategory) return false;
@@ -88,7 +88,7 @@ export function CataloguePage() {
         inSpecs
       );
     });
-  }, [selectedCategory, searchQuery]);
+  }, [products, selectedCategory, searchQuery]);
 
   const activeCategoryMeta =
     selectedCategory === 'all'
@@ -101,7 +101,7 @@ export function CataloguePage() {
   };
 
   const filterTabs: Array<{ id: FilterValue; label: string; count: number }> = [
-    { id: 'all', label: 'All Collections', count: PRODUCTS.length },
+    { id: 'all', label: 'All Collections', count: products.length },
     ...CATEGORIES.map((c) => ({
       id: c.id,
       label: c.shortName,
@@ -232,7 +232,7 @@ export function CataloguePage() {
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#586070]">
             <p className="tabular-nums">
-              Showing {filteredProducts.length} of {PRODUCTS.length} catalogue models
+              Showing {filteredProducts.length} of {products.length} catalogue models
               {activeCategoryMeta ? ` in ${activeCategoryMeta.name}` : ''}
               {searchQuery.trim() ? ` matching “${searchQuery.trim()}”` : ''}
             </p>

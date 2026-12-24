@@ -190,7 +190,21 @@ export type AtomicQuotationCommitOutcome =
       status: 'already_exists';
     };
 
+export interface TrustedCatalogueOverride {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  productCode: string;
+  productName: string;
+  indicativeBaseRateInr: number | null;
+  imagePath: string | null;
+  isActive: boolean;
+}
+
 export interface QuotationSubmissionStorePort {
+  getProductOverridesByIds?: (
+    productIds: readonly string[]
+  ) => Promise<ReadonlyMap<string, TrustedCatalogueOverride>>;
   commitQuotationWithRateLimit(params: {
     validated: ValidatedQuotationRequestDraft;
     targets: readonly RateLimitTarget[];
@@ -871,6 +885,57 @@ export function createFirestoreQuotationStorePort(
   db: Firestore
 ): QuotationSubmissionStorePort {
   return {
+    async getProductOverridesByIds(
+      productIds: readonly string[]
+    ): Promise<ReadonlyMap<string, TrustedCatalogueOverride>> {
+      const uniqueIds = Array.from(
+        new Set(productIds.filter((id) => id && id !== 'custom'))
+      );
+      const result = new Map<string, TrustedCatalogueOverride>();
+      if (uniqueIds.length === 0) {
+        return result;
+      }
+      const refs = uniqueIds.map((id) => db.collection('products').doc(id));
+      const snaps = await db.getAll(...refs);
+      for (const snap of snaps) {
+        if (!snap.exists) continue;
+        const data = (snap.data() ?? {}) as Record<string, unknown>;
+        const categoryId = typeof data.categoryId === 'string' ? data.categoryId.trim() : '';
+        const productCode =
+          typeof data.productCode === 'string' ? data.productCode.trim().toUpperCase() : '';
+        const productName = typeof data.name === 'string' ? data.name.trim() : '';
+        const categoryName =
+          typeof data.categoryLabel === 'string' && data.categoryLabel.trim()
+            ? data.categoryLabel.trim()
+            : categoryId;
+        if (!categoryId || !productCode || !productName) continue;
+
+        const rawImages = Array.isArray(data.imagePaths) ? data.imagePaths : [];
+        const firstImage =
+          typeof rawImages[0] === 'string' && rawImages[0].startsWith('/assets/catalogue/')
+            ? rawImages[0].trim()
+            : null;
+        const indicativeBaseRateInr =
+          typeof data.indicativeBaseRateInr === 'number' &&
+          Number.isFinite(data.indicativeBaseRateInr) &&
+          data.indicativeBaseRateInr >= 0
+            ? Math.round(data.indicativeBaseRateInr)
+            : null;
+
+        result.set(snap.id, {
+          id: snap.id,
+          categoryId,
+          categoryName,
+          productCode,
+          productName,
+          indicativeBaseRateInr,
+          imagePath: firstImage,
+          isActive: data.isActive !== false,
+        });
+      }
+      return result;
+    },
+
     async commitQuotationWithRateLimit({
       validated,
       targets,
@@ -979,11 +1044,13 @@ export function createFirestoreQuotationStorePort(
 }
 
 /**
- * SEC-04: Rebuild product metadata from the server-generated catalogue.
- * Customer-controlled quantity and customization fields are preserved.
+ * SEC-04 + Catalogue Integration: Rebuild product metadata from trusted server-side
+ * sources (Admin-managed Firestore `/products` overrides merged over the verified
+ * 59-product server-generated catalogue). Client-controlled metadata is never trusted.
  */
 function resolveTrustedProductSnapshots(
   products: ValidatedQuotationProductSnapshot[],
+  overridesById?: ReadonlyMap<string, TrustedCatalogueOverride>,
 ): ValidatedQuotationProductSnapshot[] {
   return products.map((item, index) => {
     if (item.productId === 'custom' || item.categoryId === 'custom') {
@@ -1006,7 +1073,21 @@ function resolveTrustedProductSnapshots(
       };
     }
 
-    const trusted = TRUSTED_CATALOGUE_BY_ID.get(item.productId);
+    const baseTrusted = TRUSTED_CATALOGUE_BY_ID.get(item.productId);
+    const firestoreOverride = overridesById?.get(item.productId);
+
+    const trusted: TrustedCatalogueOverride | undefined = firestoreOverride
+      ? {
+          id: firestoreOverride.id,
+          categoryId: firestoreOverride.categoryId,
+          categoryName: firestoreOverride.categoryName,
+          productCode: firestoreOverride.productCode,
+          productName: firestoreOverride.productName,
+          indicativeBaseRateInr: firestoreOverride.indicativeBaseRateInr,
+          imagePath: firestoreOverride.imagePath ?? baseTrusted?.imagePath ?? null,
+          isActive: firestoreOverride.isActive,
+        }
+      : baseTrusted;
 
     if (!trusted || !trusted.isActive || trusted.categoryId !== item.categoryId) {
       throw new QuotationValidationError(
@@ -1131,10 +1212,20 @@ export class QuotationSubmissionService {
       throw new QuotationSubmissionError('INVALID_ARGUMENT', 'Invalid quotation request payload.');
     }
 
-    // 4. SEC-04: Never persist client-supplied product metadata as authoritative.
+    // 4. SEC-04 + Catalogue Integration: Rebuild product metadata from trusted server sources
+    //    (Firestore `/products` Admin overrides merged over the 59-product generated catalogue).
     try {
+      const nonCustomProductIds = validated.requestedProducts
+        .map((p) => p.productId)
+        .filter((id) => id !== 'custom');
+      const overridesById =
+        nonCustomProductIds.length > 0 && this.deps.store.getProductOverridesByIds
+          ? await this.deps.store.getProductOverridesByIds(nonCustomProductIds)
+          : undefined;
+
       validated.requestedProducts = resolveTrustedProductSnapshots(
         validated.requestedProducts,
+        overridesById,
       );
     } catch (error) {
       const reasonCode =

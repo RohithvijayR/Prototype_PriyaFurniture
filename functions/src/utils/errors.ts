@@ -17,6 +17,9 @@ export type StaffAccessErrorCode =
   | 'TARGET_SUSPENDED'
   | 'INVALID_STATUS_TRANSITION'
   | 'BOOTSTRAP_ALREADY_COMPLETED'
+  | 'NOT_FOUND'
+  | 'FAILED_PRECONDITION'
+  | 'ALREADY_EXISTS'
   | 'INTERNAL_ERROR';
 
 const HTTPS_CODE_MAP: Readonly<Record<StaffAccessErrorCode, FunctionsErrorCode>> = {
@@ -36,6 +39,9 @@ const HTTPS_CODE_MAP: Readonly<Record<StaffAccessErrorCode, FunctionsErrorCode>>
   TARGET_SUSPENDED: 'failed-precondition',
   INVALID_STATUS_TRANSITION: 'failed-precondition',
   BOOTSTRAP_ALREADY_COMPLETED: 'already-exists',
+  NOT_FOUND: 'not-found',
+  FAILED_PRECONDITION: 'failed-precondition',
+  ALREADY_EXISTS: 'already-exists',
   INTERNAL_ERROR: 'internal',
 };
 

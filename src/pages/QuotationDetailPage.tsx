@@ -4,15 +4,24 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   ExternalLink,
+  FileCheck2,
   Package,
   RefreshCw,
+  Truck,
+  XCircle,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { CATALOGUE_CONTACT, formatIndicativeRate } from '../data/catalogue';
 import { firestoreTimestampToDate } from '../lib/firebase/collections';
 import { QuoteServiceError } from '../lib/firebase/errors';
-import { getCustomerQuotationById } from '../services/quoteService';
+import {
+  fetchCustomerQuotationSummary,
+  getCustomerQuotationById,
+  submitCustomerQuotationResponse,
+  type CustomerQuotationSummaryResponse,
+} from '../services/quoteService';
 import {
   getQuotationStatusMeta,
   type FirestoreQuotationRequest,
@@ -47,9 +56,14 @@ export function QuotationDetailPage() {
   const { user } = useAuth();
 
   const [quotation, setQuotation] = useState<FirestoreQuotationRequest | null>(null);
+  const [formalSummary, setFormalSummary] = useState<CustomerQuotationSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [responseNote, setResponseNote] = useState('');
+  const [responding, setResponding] = useState<'approve' | 'decline' | null>(null);
+  const [responseFeedback, setResponseFeedback] = useState<string | null>(null);
+  const [responseError, setResponseError] = useState<string | null>(null);
   const requestVersionRef = useRef(0);
 
   const loadQuotation = useCallback(async () => {
@@ -67,13 +81,18 @@ export function QuotationDetailPage() {
     setError(null);
 
     try {
-      const record = await getCustomerQuotationById(user.uid, quotationId);
+      const [record, summary] = await Promise.all([
+        getCustomerQuotationById(user.uid, quotationId),
+        fetchCustomerQuotationSummary(quotationId),
+      ]);
       if (requestVersionRef.current !== version) return;
       if (!record) {
         setQuotation(null);
+        setFormalSummary(null);
         setNotFound(true);
       } else {
         setQuotation(record);
+        setFormalSummary(summary);
       }
     } catch (err) {
       if (requestVersionRef.current !== version) return;
@@ -82,6 +101,7 @@ export function QuotationDetailPage() {
         (err.code === 'permission-denied' || err.code === 'not-found')
       ) {
         setQuotation(null);
+        setFormalSummary(null);
         setNotFound(true);
       } else {
         setError(
@@ -100,6 +120,35 @@ export function QuotationDetailPage() {
   useEffect(() => {
     void loadQuotation();
   }, [loadQuotation]);
+
+  const handleCustomerDecision = async (decision: 'approve' | 'decline') => {
+    if (!quotationId) return;
+    setResponding(decision);
+    setResponseError(null);
+    setResponseFeedback(null);
+    try {
+      await submitCustomerQuotationResponse({
+        quotationRequestId: quotationId,
+        decision,
+        note: responseNote.trim() || undefined,
+      });
+      setResponseNote('');
+      setResponseFeedback(
+        decision === 'approve'
+          ? 'Thank you! Your quotation approval has been recorded. Our team will now schedule your confirmed sales order.'
+          : 'Your revision request / decline has been recorded and shared with our sales team.'
+      );
+      await loadQuotation();
+    } catch (err) {
+      setResponseError(
+        err instanceof QuoteServiceError
+          ? err.message
+          : 'Unable to submit your response right now. Please contact our direct sales desk.'
+      );
+    } finally {
+      setResponding(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -258,8 +307,242 @@ export function QuotationDetailPage() {
       <section className="py-12 lg:py-16">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Left Column: Requested Products Schedule + Customer Notes */}
+            {/* Left Column: Formal Commercial Quotation + Requested Products Schedule + Customer Notes */}
             <div className="lg:col-span-8 space-y-10">
+              {formalSummary?.linkedOrder && (
+                <div className="rounded-3xl bg-emerald-50/80 border border-emerald-200 p-6 sm:p-7 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-900">
+                      <Truck className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                      <span>Confirmed Sales Order {formalSummary.linkedOrder.orderNumber}</span>
+                    </div>
+                    <span className="font-mono text-xs font-medium uppercase tracking-wider px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-emerald-800">
+                      {formalSummary.linkedOrder.status.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-emerald-200/70 text-xs">
+                    <div>
+                      <p className="text-emerald-800/75">Confirmed Order Total</p>
+                      <p className="mt-0.5 font-mono text-sm font-semibold text-emerald-950 tabular-nums">
+                        {formatIndicativeRate(formalSummary.linkedOrder.grandTotalInr)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-emerald-800/75">Advance Received</p>
+                      <p className="mt-0.5 font-mono text-sm font-semibold text-emerald-950 tabular-nums">
+                        {formatIndicativeRate(formalSummary.linkedOrder.advancePaidInr)} (
+                        {formalSummary.linkedOrder.paymentStatus.replace(/_/g, ' ')})
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-emerald-800/75">Expected Delivery</p>
+                      <p className="mt-0.5 font-mono text-sm font-medium text-emerald-950">
+                        {formalSummary.linkedOrder.expectedDeliveryDateIso || 'Scheduled by factory'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {formalSummary?.activeVersion && (
+                <div className="space-y-5 rounded-3xl bg-[#FAF8F4] border border-[#D9CBB8] p-6 sm:p-7">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EAE1D3] pb-4">
+                    <div>
+                      <div className="inline-flex items-center gap-2 text-xs font-medium text-[#9B4D17] mb-1">
+                        <FileCheck2 className="w-4 h-4" aria-hidden="true" />
+                        <span>Formal Factory Quotation · Rev v{formalSummary.activeVersion.versionNumber}</span>
+                      </div>
+                      <h2 className="font-display text-2xl font-medium text-[#202735]">
+                        Itemized Commercial Pricing
+                      </h2>
+                    </div>
+                    {formalSummary.activeVersion.validUntilIso && (
+                      <div className="text-xs text-[#586070] sm:text-right">
+                        <p>Valid Until</p>
+                        <p className="font-mono font-medium text-[#202735]">
+                          {formalSummary.activeVersion.validUntilIso}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-[#EAE1D3] text-[11px] uppercase tracking-wider text-[#586070]">
+                          <th className="py-2.5 pr-3 font-medium">Model</th>
+                          <th className="py-2.5 px-2 font-medium text-right">Qty</th>
+                          <th className="py-2.5 px-2 font-medium text-right">Unit Rate</th>
+                          <th className="py-2.5 pl-2 font-medium text-right">Line Total</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EAE1D3]">
+                        {formalSummary.activeVersion.lineItems.map((line, idx) => (
+                          <tr key={`${line.productCode}-${idx}`}>
+                            <td className="py-3 pr-3">
+                              <p className="font-medium text-[#202735]">
+                                <span className="font-mono text-[#9B4D17] mr-1.5">{line.productCode}</span>
+                                {line.productName}
+                              </p>
+                              {line.customizationDetails && (
+                                <p className="text-xs text-[#586070] mt-0.5">{line.customizationDetails}</p>
+                              )}
+                            </td>
+                            <td className="py-3 px-2 text-right font-mono tabular-nums text-[#202735]">
+                              {line.quantity}
+                            </td>
+                            <td className="py-3 px-2 text-right font-mono tabular-nums text-[#202735]">
+                              {formatIndicativeRate(line.unitPriceInr)}
+                            </td>
+                            <td className="py-3 pl-2 text-right font-mono font-medium tabular-nums text-[#202735]">
+                              {formatIndicativeRate(line.lineTotalInr)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <dl className="border-t border-[#D9CBB8] pt-4 space-y-2 text-xs sm:text-sm">
+                    <div className="flex justify-between">
+                      <dt className="text-[#586070]">Subtotal</dt>
+                      <dd className="font-mono tabular-nums text-[#202735]">
+                        {formatIndicativeRate(formalSummary.activeVersion.subtotalInr)}
+                      </dd>
+                    </div>
+                    {formalSummary.activeVersion.discountAmountInr > 0 && (
+                      <div className="flex justify-between text-emerald-800">
+                        <dt>Discount ({formalSummary.activeVersion.discountPercent}%)</dt>
+                        <dd className="font-mono tabular-nums">
+                          - {formatIndicativeRate(formalSummary.activeVersion.discountAmountInr)}
+                        </dd>
+                      </div>
+                    )}
+                    {formalSummary.activeVersion.freightAndPackingInr > 0 && (
+                      <div className="flex justify-between">
+                        <dt className="text-[#586070]">Freight &amp; Packing</dt>
+                        <dd className="font-mono tabular-nums text-[#202735]">
+                          {formatIndicativeRate(formalSummary.activeVersion.freightAndPackingInr)}
+                        </dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <dt className="text-[#586070]">GST ({formalSummary.activeVersion.gstPercent}%)</dt>
+                      <dd className="font-mono tabular-nums text-[#202735]">
+                        {formatIndicativeRate(formalSummary.activeVersion.gstAmountInr)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between pt-2.5 border-t border-[#D9CBB8] text-base font-semibold text-[#202735]">
+                      <dt>Grand Total (Incl. GST)</dt>
+                      <dd className="font-mono tabular-nums text-[#9B4D17]">
+                        {formatIndicativeRate(formalSummary.activeVersion.grandTotalInr)}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {formalSummary.activeVersion.termsAndConditions && (
+                    <div className="pt-3 border-t border-[#EAE1D3] text-xs text-[#586070]">
+                      <p className="font-medium text-[#202735] mb-1">Terms &amp; Conditions</p>
+                      <p className="whitespace-pre-line leading-relaxed">
+                        {formalSummary.activeVersion.termsAndConditions}
+                      </p>
+                    </div>
+                  )}
+
+                  {responseFeedback && (
+                    <div
+                      role="status"
+                      className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs text-emerald-800 flex items-start gap-2"
+                    >
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{responseFeedback}</span>
+                    </div>
+                  )}
+
+                  {responseError && (
+                    <div
+                      role="alert"
+                      className="rounded-xl bg-[#FDF4F0] border border-[#9B4D17]/50 px-4 py-3 text-xs text-[#7E3D10] flex items-start gap-2"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{responseError}</span>
+                    </div>
+                  )}
+
+                  {!formalSummary.linkedOrder &&
+                    (quotation.status === 'quotation_prepared' ||
+                      quotation.status === 'awaiting_customer_approval') && (
+                      <div className="pt-4 border-t border-[#D9CBB8] space-y-3">
+                        <p className="text-xs font-semibold text-[#202735]">
+                          Confirm or Request Revision on Rev v{formalSummary.activeVersion.versionNumber}
+                        </p>
+                        <textarea
+                          rows={2}
+                          value={responseNote}
+                          onChange={(e) => setResponseNote(e.target.value)}
+                          placeholder="Optional note (e.g., confirmed upholstery shade, preferred delivery week, or requested revision)..."
+                          className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#D9CBB8] text-[#202735]"
+                        />
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            disabled={responding !== null}
+                            onClick={() => void handleCustomerDecision('approve')}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-medium rounded-full bg-[#202735] text-white hover:bg-[#2E3647] disabled:opacity-60 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                            <span>
+                              {responding === 'approve'
+                                ? 'Recording Approval...'
+                                : 'Approve Quotation'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={responding !== null}
+                            onClick={() => void handleCustomerDecision('decline')}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-medium rounded-full border border-[#9B4D17]/50 text-[#9B4D17] hover:bg-[#FDF4F0] disabled:opacity-60 cursor-pointer"
+                          >
+                            <XCircle className="w-4 h-4" aria-hidden="true" />
+                            <span>
+                              {responding === 'decline'
+                                ? 'Submitting...'
+                                : 'Decline / Request Revision'}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                  {formalSummary.versionHistory.length > 1 && (
+                    <div className="pt-3 border-t border-[#EAE1D3]">
+                      <p className="text-xs font-medium text-[#202735] mb-2">
+                        Quotation Revision History ({formalSummary.versionHistory.length} revisions)
+                      </p>
+                      <div className="space-y-1.5 text-xs text-[#586070]">
+                        {formalSummary.versionHistory.map((ver) => (
+                          <div
+                            key={ver.id}
+                            className="flex flex-wrap items-center justify-between gap-2 py-1"
+                          >
+                            <span className="font-mono text-[#202735]">
+                              Rev v{ver.versionNumber} · {formatIndicativeRate(ver.grandTotalInr)}
+                            </span>
+                            <span>
+                              {ver.customerDecision
+                                ? `Customer ${ver.customerDecision}`
+                                : ver.validUntilIso
+                                  ? `Valid until ${ver.validUntilIso}`
+                                  : 'Prepared'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="space-y-5">
                 <div className="border-b border-[#EAE1D3] pb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="font-display text-2xl font-medium text-[#202735]">

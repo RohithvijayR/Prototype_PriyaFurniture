@@ -5,10 +5,9 @@ import { AlertCircle, CheckCircle2, Plus, Trash2, ArrowRight, Loader2, FileText 
 import {
   CATALOGUE_CONTACT,
   CATEGORIES,
-  PRODUCTS,
-  getProductBySlug,
 } from '../data/catalogue';
 import { useAuth } from '../contexts/AuthContext';
+import { useCatalogue } from '../contexts/CatalogueContext';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 import { isFirebaseConfigured } from '../lib/firebase/config';
 import { QuoteServiceError } from '../lib/firebase/errors';
@@ -50,31 +49,33 @@ interface SubmittedQuote {
   data: QuoteFormState;
 }
 
-function buildInitialItemFromSearchParams(searchParams: URLSearchParams): QuoteItemDraft {
-  return createInitialQuoteItem(
-    {
-      product: searchParams.get('product'),
-      category: searchParams.get('category'),
-      qty: searchParams.get('qty'),
-      finish: searchParams.get('finish'),
-    },
-    PRODUCTS,
-    CATEGORIES
-  );
-}
-
-function getProductDisplayName(slug: string): string {
-  if (slug === CUSTOM_PRODUCT_KEY) {
-    return 'Custom / Other Category Furniture Requirement';
-  }
-  const found = getProductBySlug(slug);
-  return found ? `${found.categoryLabel} · ${found.productCode} — ${found.name}` : 'Unspecified Item';
-}
-
 export function QuoteRequestPage() {
   const [searchParams] = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
   const { user, profile } = useAuth();
+  const { products, getProductBySlug } = useCatalogue();
+
+  const buildInitialItemFromSearchParams = (params: URLSearchParams): QuoteItemDraft =>
+    createInitialQuoteItem(
+      {
+        product: params.get('product'),
+        category: params.get('category'),
+        qty: params.get('qty'),
+        finish: params.get('finish'),
+      },
+      products,
+      CATEGORIES
+    );
+
+  const getProductDisplayName = (slug: string): string => {
+    if (slug === CUSTOM_PRODUCT_KEY) {
+      return 'Custom / Other Category Furniture Requirement';
+    }
+    const found = getProductBySlug(slug);
+    return found
+      ? `${found.categoryLabel} · ${found.productCode} — ${found.name}`
+      : 'Unspecified Item';
+  };
 
   const [form, setForm] = useState<QuoteFormState>(() => ({
     organisationName: '',
@@ -308,7 +309,7 @@ export function QuoteRequestPage() {
     setSubmitError(null);
 
     try {
-      const result = await submitQuoteRequest(form, submissionMetaRef.current);
+      const result = await submitQuoteRequest(form, submissionMetaRef.current, products);
       setSubmitted({
         quoteId: result.quoteId,
         referenceId: result.referenceId,
@@ -348,7 +349,7 @@ export function QuoteRequestPage() {
       email: profile?.email || user?.email || '',
       deliveryLocation: defaultLocation,
       additionalRequirements: '',
-      items: [createInitialQuoteItem({}, PRODUCTS, CATEGORIES)],
+      items: [createInitialQuoteItem({}, products, CATEGORIES)],
     });
   };
 
@@ -493,7 +494,7 @@ export function QuoteRequestPage() {
             Request a Project Quotation
           </h1>
           <p className="text-base text-[#586070] leading-relaxed max-w-2xl">
-            Select from {PRODUCTS.length} models across our {CATEGORIES.length} published
+            Select from {products.length} models across our {CATEGORIES.length} published
             collections—or specify custom furniture requirements. You can include multiple
             product items, colour preferences, and delivery details in one inquiry.
           </p>
@@ -781,13 +782,13 @@ export function QuoteRequestPage() {
                                 </option>
                                 {CATEGORIES.map((category) => (
                                   <optgroup key={category.id} label={category.name}>
-                                    {PRODUCTS.filter((p) => p.categoryId === category.id).map(
-                                      (prod) => (
+                                    {products
+                                      .filter((p) => p.categoryId === category.id)
+                                      .map((prod) => (
                                         <option key={prod.slug} value={prod.slug}>
                                           {prod.productCode} — {prod.name}
                                         </option>
-                                      )
-                                    )}
+                                      ))}
                                   </optgroup>
                                 ))}
                               </select>
@@ -998,7 +999,7 @@ export function QuoteRequestPage() {
                       01.
                     </span>
                     <span>
-                      Select from {PRODUCTS.length} models across our {CATEGORIES.length} published
+                      Select from {products.length} models across our {CATEGORIES.length} published
                       collections—each organised under its category PF code—or describe custom
                       items.
                     </span>
@@ -1047,7 +1048,7 @@ export function QuoteRequestPage() {
                   <div>
                     <dt className="text-[#D9CBB8]/75 mb-0.5">Published Catalogue Scope</dt>
                     <dd className="text-[#F5F0E8] tabular-nums">
-                      {PRODUCTS.length} models across {CATEGORIES.length} collections
+                      {products.length} models across {CATEGORIES.length} collections
                     </dd>
                   </div>
                   <div>
