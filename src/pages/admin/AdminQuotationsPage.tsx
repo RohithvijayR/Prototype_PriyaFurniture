@@ -1142,7 +1142,7 @@ export function AdminQuotationsPage() {
                         <input
                           type="number"
                           min={1}
-                          step={50}
+                          step={1}
                           required
                           placeholder="Enter rate"
                           value={item.unitPriceInput}
@@ -1191,7 +1191,7 @@ export function AdminQuotationsPage() {
               <input
                 type="number"
                 min={0}
-                step={100}
+                step={1}
                 value={freightAndPackingInr}
                 onChange={(e) => setFreightAndPackingInr(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl text-sm font-mono bg-white dark:bg-slate-800 border border-[#D9CBB8] dark:border-slate-700 text-[#202735] dark:text-slate-100"
@@ -1334,7 +1334,7 @@ export function AdminQuotationsPage() {
             <input
               type="number"
               min={0}
-              step={500}
+              step={1}
               value={advancePaidInr}
               onChange={(e) => setAdvancePaidInr(e.target.value)}
               className="w-full px-3.5 py-2 rounded-xl text-sm font-mono bg-white dark:bg-slate-800 border border-[#D9CBB8] dark:border-slate-700 text-[#202735] dark:text-slate-100"

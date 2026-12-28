@@ -1,5 +1,5 @@
 import { onCall, type CallableRequest } from 'firebase-functions/v2/https';
-import { getFunctionsRegion } from '../config/firebase';
+import { getBaseCallableOptions } from '../config/firebase';
 import {
   addAdminQuotationNoteService,
   convertEnquiryToQuotationService,
@@ -46,10 +46,7 @@ function extractAuthContext(request: CallableRequest<unknown>): CallableAuthCont
   };
 }
 
-const ADMIN_CALLABLE_OPTIONS = {
-  region: getFunctionsRegion(),
-  maxInstances: 10,
-};
+const ADMIN_CALLABLE_OPTIONS = getBaseCallableOptions();
 
 export const getAdminDashboardData = onCall(ADMIN_CALLABLE_OPTIONS, async (request) => {
   try {

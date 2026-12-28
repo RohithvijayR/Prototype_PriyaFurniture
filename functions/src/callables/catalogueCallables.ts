@@ -1,5 +1,7 @@
+import * as logger from 'firebase-functions/logger';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
-import { getAdminFirestore, getFunctionsRegion } from '../config/firebase';
+import { getAdminFirestore, getBaseCallableOptions } from '../config/firebase';
+import { extractSafeStoreErrorDiagnostics } from '../services/quotationRateLimiter';
 
 export interface PublicCatalogueOverrideRecord {
   id: string;
@@ -95,6 +97,30 @@ function sanitizePublicProductDoc(
   };
 }
 
+export type PublicCatalogueErrorStage =
+  | 'admin_firestore_init'
+  | 'firestore_query'
+  | 'sanitize_docs';
+
+export function toPublicCatalogueHttpsError(
+  error: unknown,
+  logError: (eventName: string, payload: Record<string, unknown>) => void = logger.error,
+  stage?: PublicCatalogueErrorStage
+): HttpsError {
+  if (error instanceof HttpsError) {
+    return error;
+  }
+  logError('public_catalogue_callable_error', {
+    source: 'list_public_catalogue_overrides',
+    ...(stage ? { stage } : {}),
+    ...extractSafeStoreErrorDiagnostics(error),
+  });
+  return new HttpsError(
+    'internal',
+    'Unable to load live catalogue updates right now.'
+  );
+}
+
 /**
  * Public read-only callable returning sanitized Admin-managed product overrides
  * and additions from `/products` so the storefront reflects Admin catalogue edits
@@ -102,14 +128,16 @@ function sanitizePublicProductDoc(
  */
 export const listPublicCatalogueOverrides = onCall(
   {
-    region: getFunctionsRegion(),
-    maxInstances: 10,
+    ...getBaseCallableOptions(),
     invoker: 'public' as const,
   },
   async (): Promise<{ items: PublicCatalogueOverrideRecord[] }> => {
+    let stage: PublicCatalogueErrorStage = 'admin_firestore_init';
     try {
       const db = getAdminFirestore();
+      stage = 'firestore_query';
       const snap = await db.collection('products').limit(500).get();
+      stage = 'sanitize_docs';
       const items: PublicCatalogueOverrideRecord[] = [];
       for (const docSnap of snap.docs) {
         const sanitized = sanitizePublicProductDoc(
@@ -121,11 +149,8 @@ export const listPublicCatalogueOverrides = onCall(
         }
       }
       return { items };
-    } catch {
-      throw new HttpsError(
-        'internal',
-        'Unable to load live catalogue updates right now.'
-      );
+    } catch (error) {
+      throw toPublicCatalogueHttpsError(error, logger.error, stage);
     }
   }
 );

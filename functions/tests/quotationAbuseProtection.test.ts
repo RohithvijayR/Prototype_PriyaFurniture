@@ -27,6 +27,7 @@ import {
   QuotationSubmissionService,
   deriveRateLimitTargets,
   evaluateRateLimitWindowState,
+  extractSafeStoreErrorDiagnostics,
   extractTrustedClientIp,
   isProductionRuntime,
   loadQuotationRateLimitConfig,
@@ -1077,6 +1078,113 @@ async function runTests(): Promise<void> {
     assert.equal(valid.windowMs, 60_000);
     assert.equal(valid.anonymousMaxPerWindow, 4);
     assert.equal(valid.trustedProxyHops, 2);
+  });
+
+  await run('Diagnostic logging: strict allowlist emits only errorName, recognized errorCode, and errorLabel with zero raw identifiers', async () => {
+    const leakyMessage =
+      'Caller 8xgIbnRgUGTZMW4rYJ1i88joKOr1 at 203.0.113.45 phone +91 98400 12345 / (044) 2461-7890 email buyer@example.com doc quotationRequests/qr_20261228_abc123';
+
+    const numericErr = Object.assign(new Error(leakyMessage), {
+      name: 'FirestoreError',
+      code: 7,
+    });
+    const numericDiag = extractSafeStoreErrorDiagnostics(numericErr);
+    assert.deepEqual(numericDiag, {
+      errorName: 'FirestoreError',
+      errorCode: 7,
+      errorLabel: 'PERMISSION_DENIED',
+    });
+
+    const symbolicErr = Object.assign(new Error(leakyMessage), {
+      name: 'FirebaseError',
+      code: 'failed-precondition',
+    });
+    const symbolicDiag = extractSafeStoreErrorDiagnostics(symbolicErr);
+    assert.deepEqual(symbolicDiag, {
+      errorName: 'FirebaseError',
+      errorCode: 'FAILED_PRECONDITION',
+      errorLabel: 'FAILED_PRECONDITION',
+    });
+
+    for (const unknownCode of [-1, 17, 1.5, 999, 'CUSTOM_SECRET_CODE', 'qr_20261228_abc123', null]) {
+      const d = extractSafeStoreErrorDiagnostics(
+        Object.assign(new Error(leakyMessage), {
+          name: 'CustomSecretError_8xgIbnRgUGTZMW4rYJ1i88joKOr1',
+          code: unknownCode,
+        })
+      );
+      assert.deepEqual(d, {
+        errorName: 'Error',
+        errorLabel: 'UNKNOWN',
+      });
+    }
+
+    assert.deepEqual(extractSafeStoreErrorDiagnostics(leakyMessage), {
+      errorName: 'NonError',
+      errorLabel: 'UNKNOWN',
+    });
+    assert.deepEqual(extractSafeStoreErrorDiagnostics({ secret: leakyMessage, code: 14 }), {
+      errorName: 'NonError',
+      errorCode: 14,
+      errorLabel: 'UNAVAILABLE',
+    });
+
+    const logs: QuotationOperationalLogEvent[] = [];
+    const failingStore: QuotationSubmissionStorePort = {
+      async commitQuotationWithRateLimit() {
+        throw Object.assign(new Error(leakyMessage), {
+          name: 'GrpcError',
+          code: 14,
+        });
+      },
+    };
+    const service = new QuotationSubmissionService({
+      store: failingStore,
+      config: makeTestConfig(),
+      now: () => new Date('2026-12-28T03:00:00.000Z'),
+      logger: (e) => logs.push(e),
+    });
+
+    const err = await expectSubmissionError('store error returns generic INTERNAL', 'INTERNAL', () =>
+      service.submit(
+        {
+          authenticatedUid: '8xgIbnRgUGTZMW4rYJ1i88joKOr1',
+          hasAppCheck: true,
+          rawRequest: { headers: { 'x-forwarded-for': '203.0.113.45' } },
+        },
+        makeValidPayload('qr_20261228_abc123', { userId: '8xgIbnRgUGTZMW4rYJ1i88joKOr1' })
+      )
+    );
+    assert.equal(
+      err.message,
+      'Unable to persist the quotation request right now. Please try again shortly.'
+    );
+    assert.equal(logs.length, 1);
+    assert.deepEqual(logs[0], {
+      event: 'quotation_submission_store_error',
+      source: 'firestore_transaction',
+      isAuthenticated: true,
+      hasAppCheck: true,
+      errorName: 'GrpcError',
+      errorCode: 14,
+      errorLabel: 'UNAVAILABLE',
+      timestampIso: '2026-12-28T03:00:00.000Z',
+    });
+
+    const serialized = JSON.stringify(logs[0]);
+    for (const forbidden of [
+      '8xgIbnRgUGTZMW4rYJ1i88joKOr1',
+      '203.0.113.45',
+      '98400',
+      '2461-7890',
+      'buyer@example.com',
+      'sensitive.buyer@example.com',
+      'quotationRequests/qr_20261228_abc123',
+      'qr_20261228_abc123',
+      'errorMessage',
+    ]) {
+      assert.equal(serialized.includes(forbidden), false, `Log must not contain ${forbidden}`);
+    }
   });
 
   console.log(`\nALL ${passed} SEC-02 QUOTATION ABUSE PROTECTION UNIT & REGRESSION TESTS PASSED!`);

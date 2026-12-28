@@ -9,7 +9,9 @@ import {
   LogOut,
   RefreshCw,
 } from 'lucide-react';
+import { getVerifiedRoleDisplayLabel } from '../auth';
 import { useAuth } from '../contexts/AuthContext';
+import { useAuthorization } from '../contexts/AuthorizationContext';
 import { CATALOGUE_CONTACT } from '../data/catalogue';
 import { firestoreTimestampToDate } from '../lib/firebase/collections';
 import { AuthServiceError } from '../lib/firebase/errors';
@@ -84,6 +86,7 @@ function formatEnumLabel(value: string): string {
 export function AccountProfilePage() {
   const { user, profile, profileLoading, profileError, refreshProfile, saveProfile, logout } =
     useAuth();
+  const { role: verifiedRole, claimsStatus } = useAuthorization();
   const navigate = useNavigate();
 
   const [displayName, setDisplayName] = useState('');
@@ -883,7 +886,7 @@ export function AccountProfilePage() {
                   <div className="py-3 flex items-center justify-between gap-4">
                     <dt className="text-xs text-[#586070]">Role</dt>
                     <dd className="font-medium text-[#202735]">
-                      {profile ? formatEnumLabel(profile.role) : '—'}
+                      {getVerifiedRoleDisplayLabel(claimsStatus, verifiedRole)}
                     </dd>
                   </div>
                   <div className="py-3 flex items-center justify-between gap-4">

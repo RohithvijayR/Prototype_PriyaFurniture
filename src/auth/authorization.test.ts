@@ -24,6 +24,7 @@ import {
   canAccessAdminModule,
   evaluateAdminWorkspaceAccess,
   getPermissionsForRole,
+  getVerifiedRoleDisplayLabel,
   hasAllPermissions,
   hasAnyPermission,
   hasAnyRole,
@@ -353,6 +354,19 @@ await test('Trusted role assignment service reports undeployed and refuses clien
       }),
     TrustedBackendUnavailableError
   );
+});
+
+await test('Verified role display label strictly reflects ID token claims state', () => {
+  assert.equal(getVerifiedRoleDisplayLabel('loading', null), 'Verifying...');
+  assert.equal(getVerifiedRoleDisplayLabel('verified', 'owner'), 'Owner');
+  assert.equal(getVerifiedRoleDisplayLabel('verified', 'admin'), 'Administrator');
+  assert.equal(getVerifiedRoleDisplayLabel('verified', 'staff'), 'Staff');
+  assert.equal(getVerifiedRoleDisplayLabel('verified', 'customer'), 'Customer');
+  assert.equal(getVerifiedRoleDisplayLabel('verified', null), 'Unverified');
+  assert.equal(getVerifiedRoleDisplayLabel('missing', null), 'Unverified');
+  assert.equal(getVerifiedRoleDisplayLabel('invalid', null), 'Unverified');
+  assert.equal(getVerifiedRoleDisplayLabel('error', null), 'Unverified');
+  assert.equal(getVerifiedRoleDisplayLabel('unauthenticated', null), 'Unverified');
 });
 
 console.log(`\nAll ${passed} Phase 2.5.2 authorization security tests passed.`);

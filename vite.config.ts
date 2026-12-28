@@ -8,7 +8,7 @@ export default defineConfig(({mode}) => {
   const appletConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
 
   return {
-    base: '/Prototype_PriyaFurniture/',
+    base: '/',
     plugins: [
       react(),
       tailwindcss(),
