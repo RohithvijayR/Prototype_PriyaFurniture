@@ -72,6 +72,8 @@ export interface UpsertAdminCustomerInput {
   notes?: string;
 }
 
+export type { ProductCategoryId };
+
 export interface AdminProductOverrideRecord {
   id: string;
   slug: string;

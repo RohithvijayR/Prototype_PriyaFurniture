@@ -31,6 +31,7 @@ const ALL_CATEGORIES: { id: CategoryId }[] = [
   { id: 'barber-chairs' },
   { id: 'hairwash-stations' },
   { id: 'facial-beds' },
+  { id: 'sofas' },
 ];
 
 let passed = 0;
@@ -41,9 +42,9 @@ function test(name: string, fn: () => void) {
   console.log(`PASS: ${name}`);
 }
 
-test('Catalogue dataset integrity (59 products across 4 categories)', () => {
+test('Catalogue dataset integrity (59 static products across 5 registered categories)', () => {
   assert.equal(ALL_PRODUCTS.length, 59);
-  assert.equal(ALL_CATEGORIES.length, 4);
+  assert.equal(ALL_CATEGORIES.length, 5);
 });
 
 test('/quote?product=PF%20003 preselects first matching PF 003 catalogue model', () => {
@@ -154,7 +155,7 @@ test('Invalid product code is safely ignored', () => {
 test('Invalid category is safely ignored (alone and with product)', () => {
   for (const query of [
     'category=nonexistent-category',
-    'category=sofas',
+    'category=recliners-unknown',
     'product=PF%20003&category=nonexistent-category',
   ]) {
     const params = new URLSearchParams(query);
@@ -207,18 +208,45 @@ test('Normal /quote without query parameters leaves row 1 unselected', () => {
   });
 });
 
-test('All four category slugs preselect their respective first catalogue product', () => {
-  const expected: Record<Exclude<CategoryId, 'sofas'>, string> = {
+test('All five category slugs behave cleanly (4 populated static + sofas empty/populated)', () => {
+  const expectedStatic: Record<CategoryId, string> = {
     'pedicure-manicure': 'pedicure-manicure-pf-001',
     'barber-chairs': 'barber-chairs-pf-001',
     'hairwash-stations': 'hairwash-stations-pf-001',
     'facial-beds': 'facial-beds-pf-001',
+    sofas: '',
   };
 
-  for (const [cat, expectedSlug] of Object.entries(expected)) {
+  for (const [cat, expectedSlug] of Object.entries(expectedStatic)) {
     const item = createInitialQuoteItem({ category: cat }, ALL_PRODUCTS, ALL_CATEGORIES);
     assert.equal(item.productSlug, expectedSlug);
   }
+
+  const withSofaModel = [
+    ...ALL_PRODUCTS,
+    {
+      ...ALL_PRODUCTS[0],
+      id: 'sofas-pf-s01',
+      slug: 'sofas-pf-s01',
+      productCode: 'PF S01',
+      name: 'Priya Lounge Sofa',
+      categoryId: 'sofas' as const,
+      categoryLabel: 'Sofas',
+    },
+  ];
+  const sofaCategoryItem = createInitialQuoteItem(
+    { category: 'sofas' },
+    withSofaModel,
+    ALL_CATEGORIES
+  );
+  assert.equal(sofaCategoryItem.productSlug, 'sofas-pf-s01');
+
+  const sofaCodeItem = createInitialQuoteItem(
+    { product: 'PF S01', category: 'sofas' },
+    withSofaModel,
+    ALL_CATEGORIES
+  );
+  assert.equal(sofaCodeItem.productSlug, 'sofas-pf-s01');
 });
 
 console.log(`\nAll ${passed} quotePrefill unit tests passed.`);

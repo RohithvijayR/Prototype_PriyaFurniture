@@ -45,6 +45,7 @@ export function AdminCategoriesPage() {
         featuredCount,
         minRate,
         maxRate,
+        coverImage: category.image || items.find((p) => p.primaryImageUrl)?.primaryImageUrl || '',
       };
     });
   }, [mergedProducts]);
@@ -54,7 +55,7 @@ export function AdminCategoriesPage() {
       <AdminPageHeader
         eyebrow="Catalogue · Collection Structure"
         title="Product Categories"
-        description={`Priya Furniture organizes its ${PRODUCTS.length}-model commercial furniture line across ${CATEGORIES.length} verified collections, complete with print-ready PDF catalogues.`}
+        description={`Priya Furniture organizes its ${mergedProducts.length}-model commercial furniture line across ${CATEGORIES.length} verified collections (${PRODUCTS.length} baseline catalogue models plus Admin additions).`}
         actions={
           <Link
             to="/admin/products"
@@ -67,17 +68,18 @@ export function AdminCategoriesPage() {
       />
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {categoryStats.map(({ category, totalCount, activeCount, featuredCount, minRate, maxRate }) => (
-          <AdminGlassPanel key={category.id} className="overflow-hidden flex flex-col">
-            <div className="grid grid-cols-1 sm:grid-cols-5 h-full">
-              <div className="sm:col-span-2 aspect-[4/3] sm:aspect-auto bg-[#FAF8F4] dark:bg-slate-800 border-b sm:border-b-0 sm:border-r border-[#E9E0D3] dark:border-slate-800">
-                <SafeImage
-                  src={category.image}
-                  alt={category.imageAlt}
-                  fallbackTitle={category.shortName}
-                  className="w-full h-full object-cover"
-                />
-              </div>
+        {categoryStats.map(
+          ({ category, totalCount, activeCount, featuredCount, minRate, maxRate, coverImage }) => (
+            <AdminGlassPanel key={category.id} className="overflow-hidden flex flex-col">
+              <div className="grid grid-cols-1 sm:grid-cols-5 h-full">
+                <div className="sm:col-span-2 aspect-[4/3] sm:aspect-auto bg-[#FAF8F4] dark:bg-slate-800 border-b sm:border-b-0 sm:border-r border-[#E9E0D3] dark:border-slate-800">
+                  <SafeImage
+                    src={coverImage}
+                    alt={category.imageAlt}
+                    fallbackTitle={category.shortName}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
 
               <div className="sm:col-span-3 p-5 flex flex-col justify-between gap-4">
                 <div>
@@ -145,9 +147,10 @@ export function AdminCategoriesPage() {
                   )}
                 </div>
               </div>
-            </div>
-          </AdminGlassPanel>
-        ))}
+              </div>
+            </AdminGlassPanel>
+          )
+        )}
       </section>
     </div>
   );

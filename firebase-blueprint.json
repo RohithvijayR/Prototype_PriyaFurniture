@@ -32,7 +32,8 @@
             "pedicure-manicure",
             "barber-chairs",
             "hairwash-stations",
-            "facial-beds"
+            "facial-beds",
+            "sofas"
           ],
           "description": "Parent category document ID referencing /categories/{categoryId}."
         },
@@ -358,6 +359,7 @@
             "barber-chairs",
             "hairwash-stations",
             "facial-beds",
+            "sofas",
             "custom"
           ],
           "description": "Category ID paired with productCode to prevent cross-category PF collisions."
@@ -653,6 +655,7 @@
             "barber-chairs",
             "hairwash-stations",
             "facial-beds",
+            "sofas",
             "custom"
           ],
           "description": "Category identifier paired with productCode to prevent cross-category PF code collisions."

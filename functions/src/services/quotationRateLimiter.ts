@@ -12,6 +12,10 @@ import {
   type ValidatedQuotationProductSnapshot,
 } from './quotationValidation';
 import { TRUSTED_CATALOGUE_BY_ID } from '../catalogue/generatedCatalogue';
+import {
+  isValidProductCategory,
+  PORTABLE_CATALOGUE_IMAGE_PATTERN,
+} from './productCatalogueValidation';
 
 export const QUOTATION_REQUESTS_COLLECTION = 'quotationRequests';
 
@@ -1021,13 +1025,13 @@ export function createFirestoreQuotationStorePort(
           typeof data.categoryLabel === 'string' && data.categoryLabel.trim()
             ? data.categoryLabel.trim()
             : categoryId;
-        if (!categoryId || !productCode || !productName) continue;
+        if (!isValidProductCategory(categoryId) || !productCode || !productName) continue;
 
         const rawImages = Array.isArray(data.imagePaths) ? data.imagePaths : [];
-        const firstImage =
-          typeof rawImages[0] === 'string' && rawImages[0].startsWith('/assets/catalogue/')
-            ? rawImages[0].trim()
-            : null;
+        const rawFirstImage = typeof rawImages[0] === 'string' ? rawImages[0].trim() : '';
+        const firstImage = PORTABLE_CATALOGUE_IMAGE_PATTERN.test(rawFirstImage)
+          ? rawFirstImage
+          : null;
         const indicativeBaseRateInr =
           typeof data.indicativeBaseRateInr === 'number' &&
           Number.isFinite(data.indicativeBaseRateInr) &&

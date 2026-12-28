@@ -162,4 +162,79 @@ test('appends newly added active Admin product with category fallback image and 
   );
 });
 
+test('merges active sofa products cleanly with or without imagePaths while preserving all 59 baseline models', () => {
+  const categoriesWithSofas: CatalogueCategory[] = [
+    ...SAMPLE_CATEGORIES,
+    {
+      id: 'sofas',
+      name: 'Sofas',
+      shortName: 'Sofas',
+      tagline: 'Commercial reception and lounge sofas',
+      description: 'Waiting lounge sofas crafted to order',
+      image: '',
+      imageAlt: 'Sofas',
+    },
+  ];
+
+  const sofaWithImage: PublicCatalogueOverridePayload = {
+    id: 'sofas-pf-s01',
+    slug: 'sofas-pf-s01',
+    productCode: 'PF S01',
+    categoryId: 'sofas',
+    categoryLabel: 'Sofas',
+    name: 'Priya Imperial 3-Seater Lounge Sofa',
+    description: 'Reception lounge sofa with commercial cushioning.',
+    features: ['High-density foam', 'Stain-resistant upholstery'],
+    specifications: [{ label: 'Seating Capacity', value: '3-Seater' }],
+    imagePaths: ['/assets/catalogue/sofas/pf-s01.jpg'],
+    indicativeBaseRateInr: 42000,
+    pricingMode: 'indicative_starting_from',
+    isCustomizable: true,
+    customizationOptions: ['Fabric / Leatherette Colour', 'Seating Configuration'],
+    isActive: true,
+    featured: true,
+  };
+
+  const sofaWithoutImage: PublicCatalogueOverridePayload = {
+    id: 'sofas-pf-s02',
+    slug: 'sofas-pf-s02',
+    productCode: 'PF S02',
+    categoryId: 'sofas',
+    categoryLabel: '',
+    name: 'Priya Modular Waiting Sofa',
+    description: 'Modular waiting sofa made to order.',
+    features: ['Modular layout'],
+    specifications: [],
+    imagePaths: [],
+    indicativeBaseRateInr: null,
+    pricingMode: 'quote_only',
+    isCustomizable: false,
+    customizationOptions: [],
+    isActive: true,
+    featured: false,
+  };
+
+  const merged = mergePublicCatalogueProducts(
+    BASE_PRODUCTS,
+    [sofaWithImage, sofaWithoutImage],
+    categoriesWithSofas,
+    (p) => `/base${p}`
+  );
+
+  assert.equal(merged.length, 61);
+  const firstSofa = merged.find((p) => p.id === 'sofas-pf-s01');
+  const secondSofa = merged.find((p) => p.id === 'sofas-pf-s02');
+  assert.ok(firstSofa);
+  assert.ok(secondSofa);
+  assert.equal(firstSofa.categoryId, 'sofas');
+  assert.equal(firstSofa.images[0].url, '/base/assets/catalogue/sofas/pf-s01.jpg');
+  assert.equal(firstSofa.baseReferenceRate, 42000);
+  assert.equal(firstSofa.pricingLabel, 'Indicative Starting Rate');
+
+  assert.equal(secondSofa.categoryId, 'sofas');
+  assert.equal(secondSofa.categoryLabel, 'Sofas');
+  assert.equal(secondSofa.images.length, 0);
+  assert.equal(secondSofa.pricingLabel, 'Price on Quotation');
+});
+
 console.log(`\nAll ${passed} catalogue merge tests passed.`);

@@ -12,7 +12,8 @@ import {
 import { getVerifiedRoleDisplayLabel } from '../auth';
 import { useAuth } from '../contexts/AuthContext';
 import { useAuthorization } from '../contexts/AuthorizationContext';
-import { CATALOGUE_CONTACT } from '../data/catalogue';
+import { useCatalogue } from '../contexts/CatalogueContext';
+import { CATALOGUE_CONTACT, CATEGORIES } from '../data/catalogue';
 import { firestoreTimestampToDate } from '../lib/firebase/collections';
 import { AuthServiceError } from '../lib/firebase/errors';
 import {
@@ -87,6 +88,7 @@ export function AccountProfilePage() {
   const { user, profile, profileLoading, profileError, refreshProfile, saveProfile, logout } =
     useAuth();
   const { role: verifiedRole, claimsStatus } = useAuthorization();
+  const { products } = useCatalogue();
   const navigate = useNavigate();
 
   const [displayName, setDisplayName] = useState('');
@@ -920,8 +922,9 @@ export function AccountProfilePage() {
                     Ready for a project quote?
                   </h3>
                   <p className="text-xs text-[#D9CBB8] leading-relaxed">
-                    Browse all 59 Priya Furniture models across our four collections or submit a
-                    multi-item B2B quotation inquiry directly to our sales desk.
+                    Browse all {products.length} Priya Furniture models across our{' '}
+                    {CATEGORIES.length} collections or submit a multi-item B2B quotation inquiry
+                    directly to our sales desk.
                   </p>
                 </div>
 
