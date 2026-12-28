@@ -11,6 +11,7 @@ import { PEDICURE_MANICURE_PRODUCTS } from '../data/catalogues/pedicureManicure'
 import { BARBER_CHAIR_PRODUCTS } from '../data/catalogues/barberChairs';
 import { HAIRWASH_STATION_PRODUCTS } from '../data/catalogues/hairwashStations';
 import { FACIAL_BED_PRODUCTS } from '../data/catalogues/facialBeds';
+import { SOFA_PRODUCTS } from '../data/catalogues/sofas';
 import { CategoryId } from '../types/catalogue';
 import {
   CUSTOM_PRODUCT_KEY,
@@ -24,6 +25,7 @@ const ALL_PRODUCTS = [
   ...BARBER_CHAIR_PRODUCTS,
   ...HAIRWASH_STATION_PRODUCTS,
   ...FACIAL_BED_PRODUCTS,
+  ...SOFA_PRODUCTS,
 ];
 
 const ALL_CATEGORIES: { id: CategoryId }[] = [
@@ -42,8 +44,16 @@ function test(name: string, fn: () => void) {
   console.log(`PASS: ${name}`);
 }
 
-test('Catalogue dataset integrity (59 static products across 5 registered categories)', () => {
-  assert.equal(ALL_PRODUCTS.length, 59);
+test('Catalogue dataset integrity (115 static products: 59 baseline salon + 56 sofas across 5 categories)', () => {
+  assert.equal(
+    PEDICURE_MANICURE_PRODUCTS.length +
+      BARBER_CHAIR_PRODUCTS.length +
+      HAIRWASH_STATION_PRODUCTS.length +
+      FACIAL_BED_PRODUCTS.length,
+    59
+  );
+  assert.equal(SOFA_PRODUCTS.length, 56);
+  assert.equal(ALL_PRODUCTS.length, 115);
   assert.equal(ALL_CATEGORIES.length, 5);
 });
 
@@ -208,13 +218,13 @@ test('Normal /quote without query parameters leaves row 1 unselected', () => {
   });
 });
 
-test('All five category slugs behave cleanly (4 populated static + sofas empty/populated)', () => {
+test('All five category slugs resolve cleanly including populated sofas collection', () => {
   const expectedStatic: Record<CategoryId, string> = {
     'pedicure-manicure': 'pedicure-manicure-pf-001',
     'barber-chairs': 'barber-chairs-pf-001',
     'hairwash-stations': 'hairwash-stations-pf-001',
     'facial-beds': 'facial-beds-pf-001',
-    sofas: '',
+    sofas: 'sofas-pf-001',
   };
 
   for (const [cat, expectedSlug] of Object.entries(expectedStatic)) {
@@ -222,7 +232,14 @@ test('All five category slugs behave cleanly (4 populated static + sofas empty/p
     assert.equal(item.productSlug, expectedSlug);
   }
 
-  const withSofaModel = [
+  const sofaCodeItem = createInitialQuoteItem(
+    { product: 'PF 004', category: 'sofas' },
+    ALL_PRODUCTS,
+    ALL_CATEGORIES
+  );
+  assert.equal(sofaCodeItem.productSlug, 'sofas-pf-004');
+
+  const withCustomSofaModel = [
     ...ALL_PRODUCTS,
     {
       ...ALL_PRODUCTS[0],
@@ -234,19 +251,12 @@ test('All five category slugs behave cleanly (4 populated static + sofas empty/p
       categoryLabel: 'Sofas',
     },
   ];
-  const sofaCategoryItem = createInitialQuoteItem(
-    { category: 'sofas' },
-    withSofaModel,
-    ALL_CATEGORIES
-  );
-  assert.equal(sofaCategoryItem.productSlug, 'sofas-pf-s01');
-
-  const sofaCodeItem = createInitialQuoteItem(
+  const customSofaCodeItem = createInitialQuoteItem(
     { product: 'PF S01', category: 'sofas' },
-    withSofaModel,
+    withCustomSofaModel,
     ALL_CATEGORIES
   );
-  assert.equal(sofaCodeItem.productSlug, 'sofas-pf-s01');
+  assert.equal(customSofaCodeItem.productSlug, 'sofas-pf-s01');
 });
 
 console.log(`\nAll ${passed} quotePrefill unit tests passed.`);

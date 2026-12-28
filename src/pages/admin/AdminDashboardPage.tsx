@@ -73,7 +73,7 @@ const QUICK_ACTIONS: ReadonlyArray<{
   },
   {
     label: 'Product Catalogue & Rates',
-    detail: '59 PF models, specifications, and availability',
+    detail: 'All 5 collections, PF models, specs & availability',
     to: '/admin/products',
     moduleId: 'products',
   },

@@ -3,6 +3,7 @@ import { PEDICURE_MANICURE_PRODUCTS } from './catalogues/pedicureManicure';
 import { BARBER_CHAIR_PRODUCTS } from './catalogues/barberChairs';
 import { HAIRWASH_STATION_PRODUCTS } from './catalogues/hairwashStations';
 import { FACIAL_BED_PRODUCTS } from './catalogues/facialBeds';
+import { SOFA_PRODUCTS } from './catalogues/sofas';
 import { resolvePublicAsset } from '../utils/assetPath';
 import heroEditorialImg from '../assets/images/hero_architectural_office_1795610773375.jpg';
 import studioWorkshopImg from '../assets/images/craft_custom_workshop_1795610786970.jpg';
@@ -81,8 +82,8 @@ const RAW_CATEGORIES: CatalogueCategory[] = [
     tagline: 'Commercial lounge, reception & bespoke upholstered seating',
     description:
       'Reception sofas, waiting-lounge seating, and bespoke upholstered sofas crafted for commercial interiors, salons, studios, and hospitality spaces.',
-    image: '',
-    imageAlt: 'Priya Furniture Sofas collection',
+    image: '/assets/catalogue/sofas/pf-001.jpg',
+    imageAlt: 'Priya Furniture PF 001 cognac-tan leatherette 3-seater Chesterfield sofa with diamond tufting and brass nailhead trim',
   },
 ];
 
@@ -99,6 +100,7 @@ const RAW_PRODUCTS: CatalogueProduct[] = [
   ...BARBER_CHAIR_PRODUCTS,
   ...HAIRWASH_STATION_PRODUCTS,
   ...FACIAL_BED_PRODUCTS,
+  ...SOFA_PRODUCTS,
 ];
 
 export const PRODUCTS: CatalogueProduct[] = RAW_PRODUCTS.map((product) => ({

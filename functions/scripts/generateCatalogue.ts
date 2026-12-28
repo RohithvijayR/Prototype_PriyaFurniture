@@ -12,6 +12,9 @@ import {
 import {
   FACIAL_BED_PRODUCTS,
 } from '../../src/data/catalogues/facialBeds';
+import {
+  SOFA_PRODUCTS,
+} from '../../src/data/catalogues/sofas';
 import type { CatalogueProduct } from '../../src/types/catalogue';
 
 const products: CatalogueProduct[] = [
@@ -19,6 +22,7 @@ const products: CatalogueProduct[] = [
   ...BARBER_CHAIR_PRODUCTS,
   ...HAIRWASH_STATION_PRODUCTS,
   ...FACIAL_BED_PRODUCTS,
+  ...SOFA_PRODUCTS,
 ];
 
 const seen = new Set<string>();
