@@ -109,7 +109,11 @@ export function classifyQuoteSubmissionError(error: unknown): QuoteServiceError 
     );
   }
 
-  if (normalized.includes('resource-exhausted') || normalized.includes('quota')) {
+  if (
+    normalized.includes('resource-exhausted') ||
+    normalized.includes('quota-exceeded') ||
+    /\bquota\b/.test(normalized)
+  ) {
     return new QuoteServiceError(
       'quota-exceeded',
       'Too many quotation requests have been submitted recently. Please wait a few minutes and try again, or contact our direct sales desk.',
@@ -197,7 +201,11 @@ export function classifyQuotationReadError(error: unknown): QuoteServiceError {
     );
   }
 
-  if (normalized.includes('resource-exhausted') || normalized.includes('quota')) {
+  if (
+    normalized.includes('resource-exhausted') ||
+    normalized.includes('quota-exceeded') ||
+    /\bquota\b/.test(normalized)
+  ) {
     return new QuoteServiceError(
       'quota-exceeded',
       'The quotation service has temporarily reached its daily quota. Please try again later.',

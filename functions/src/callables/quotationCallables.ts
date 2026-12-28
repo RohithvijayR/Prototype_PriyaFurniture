@@ -1,13 +1,14 @@
 import * as logger from 'firebase-functions/logger';
 import { defineSecret } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
-import { getAdminFirestore, getFunctionsRegion } from '../config/firebase';
+import { getAdminFirestore, getBaseCallableOptions } from '../config/firebase';
 import {
   LocalRateLimitBlockCache,
   QuotationConfigurationError,
   QuotationSubmissionError,
   QuotationSubmissionService,
   createFirestoreQuotationStorePort,
+  extractSafeStoreErrorDiagnostics,
   loadQuotationRateLimitConfig,
   type QuotationOperationalLogEvent,
   type QuotationRateLimitConfig,
@@ -16,8 +17,7 @@ import {
 const QUOTATION_RATE_LIMIT_SALT_SECRET = defineSecret('QUOTATION_RATE_LIMIT_SALT');
 
 const PUBLIC_QUOTATION_CALLABLE_OPTIONS = {
-  region: getFunctionsRegion(),
-  maxInstances: 10,
+  ...getBaseCallableOptions(),
   invoker: 'public' as const,
   // SEC-02: Enforce Firebase App Check exclusively on the public quotation submission callable
   // to block automated bots while keeping legitimate anonymous storefront submissions functional.
@@ -70,7 +70,8 @@ if (
     getOrInitQuotationRuntime();
   } catch (error) {
     logger.error('quotation_rate_limit_initialization_failed', {
-      message: error instanceof Error ? error.message : 'Invalid quotation rate-limit configuration.',
+      source: 'quotation_runtime_init',
+      ...extractSafeStoreErrorDiagnostics(error),
     });
     throw error;
   }
@@ -91,14 +92,17 @@ function createRuntimeService(): QuotationSubmissionService {
   });
 }
 
-function toQuotationHttpsError(error: unknown): HttpsError {
+export function toQuotationHttpsError(
+  error: unknown,
+  logError: (eventName: string, payload: Record<string, unknown>) => void = logger.error
+): HttpsError {
   if (error instanceof HttpsError) {
     return error;
   }
   if (error instanceof QuotationConfigurationError) {
-    // Log configuration error name/message only — QuotationConfigurationError never contains secrets.
-    logger.error('quotation_rate_limit_configuration_error', {
-      message: error.message,
+    logError('quotation_rate_limit_configuration_error', {
+      source: 'quotation_runtime_config',
+      ...extractSafeStoreErrorDiagnostics(error),
     });
     return new HttpsError(
       'internal',
@@ -128,6 +132,10 @@ function toQuotationHttpsError(error: unknown): HttpsError {
         return new HttpsError('internal', error.message);
     }
   }
+  logError('quotation_submission_callable_error', {
+    source: 'submit_quotation_callable',
+    ...extractSafeStoreErrorDiagnostics(error),
+  });
   return new HttpsError(
     'internal',
     'Unable to persist the quotation request right now. Please try again shortly.'
@@ -164,10 +172,7 @@ export const submitQuotationRequest = onCall(
   }
 );
 
-const AUTHENTICATED_CUSTOMER_CALLABLE_OPTIONS = {
-  region: getFunctionsRegion(),
-  maxInstances: 10,
-};
+const AUTHENTICATED_CUSTOMER_CALLABLE_OPTIONS = getBaseCallableOptions();
 
 function toIsoString(value: unknown): string | null {
   if (!value) return null;

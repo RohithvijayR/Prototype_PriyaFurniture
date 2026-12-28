@@ -3,7 +3,7 @@ import { onCall, type CallableRequest } from 'firebase-functions/v2/https';
 import {
   getAdminAuth,
   getAdminFirestore,
-  getFunctionsRegion,
+  getBaseCallableOptions,
 } from '../config/firebase';
 import type { CallableAuthContext } from '../services/authVerifier';
 import {
@@ -44,10 +44,7 @@ function createRuntimeService(): StaffAccessService {
   });
 }
 
-const CALLABLE_OPTIONS = {
-  region: getFunctionsRegion(),
-  maxInstances: 10,
-};
+const CALLABLE_OPTIONS = getBaseCallableOptions();
 
 export const provisionStaffAccess = onCall(CALLABLE_OPTIONS, async (request) => {
   try {

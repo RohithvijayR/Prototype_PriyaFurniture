@@ -134,6 +134,9 @@ export interface QuotationOperationalLogEvent {
   bucketKind?: RateLimitBucketKind;
   bucketKeyPrefix?: string;
   reasonCode?: string;
+  errorName?: string;
+  errorCode?: string | number;
+  errorLabel?: string;
   timestampIso: string;
 }
 
@@ -854,6 +857,116 @@ export function evaluateRateLimitWindowState(params: {
   };
 }
 
+const FIRESTORE_STATUS_BY_NUMERIC_CODE: Readonly<Record<number, string>> = {
+  0: 'OK',
+  1: 'CANCELLED',
+  2: 'UNKNOWN',
+  3: 'INVALID_ARGUMENT',
+  4: 'DEADLINE_EXCEEDED',
+  5: 'NOT_FOUND',
+  6: 'ALREADY_EXISTS',
+  7: 'PERMISSION_DENIED',
+  8: 'RESOURCE_EXHAUSTED',
+  9: 'FAILED_PRECONDITION',
+  10: 'ABORTED',
+  11: 'OUT_OF_RANGE',
+  12: 'UNIMPLEMENTED',
+  13: 'INTERNAL',
+  14: 'UNAVAILABLE',
+  15: 'DATA_LOSS',
+  16: 'UNAUTHENTICATED',
+};
+
+const FIRESTORE_SYMBOLIC_STATUS_CODES: ReadonlySet<string> = new Set(
+  Object.values(FIRESTORE_STATUS_BY_NUMERIC_CODE)
+);
+
+const ALLOWED_ERROR_NAMES: ReadonlySet<string> = new Set([
+  'Error',
+  'FirestoreError',
+  'FirebaseError',
+  'FirebaseAppError',
+  'FirebaseFirestoreError',
+  'GrpcError',
+  'TypeError',
+  'RangeError',
+  'SyntaxError',
+  'ReferenceError',
+  'AbortError',
+]);
+
+const ALLOWED_FIREBASE_APP_CODES: ReadonlySet<string> = new Set([
+  'app/no-app',
+  'app/duplicate-app',
+  'app/invalid-app-name',
+  'app/invalid-app-options',
+  'app/invalid-credential',
+  'app/invalid-argument',
+  'app/internal-error',
+  'app/network-error',
+  'app/network-timeout',
+]);
+
+/**
+ * Extracts strictly allowlisted, zero-PII diagnostic metadata from a Firestore
+ * transaction error. Never logs raw exception messages, stack traces, paths,
+ * UIDs, emails, phone numbers, or IP addresses.
+ */
+export function extractSafeStoreErrorDiagnostics(error: unknown): {
+  errorName: string;
+  errorCode?: string | number;
+  errorLabel: string;
+} {
+  const errorName =
+    error instanceof Error
+      ? ALLOWED_ERROR_NAMES.has(error.name)
+        ? error.name
+        : 'Error'
+      : 'NonError';
+
+  const rawCode =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? (error as { code?: unknown }).code
+      : undefined;
+
+  if (
+    typeof rawCode === 'number' &&
+    Number.isInteger(rawCode) &&
+    Object.prototype.hasOwnProperty.call(FIRESTORE_STATUS_BY_NUMERIC_CODE, rawCode)
+  ) {
+    return {
+      errorName,
+      errorCode: rawCode,
+      errorLabel: FIRESTORE_STATUS_BY_NUMERIC_CODE[rawCode],
+    };
+  }
+
+  if (typeof rawCode === 'string') {
+    const trimmed = rawCode.trim();
+    const lower = trimmed.toLowerCase();
+    if (ALLOWED_FIREBASE_APP_CODES.has(lower)) {
+      return {
+        errorName,
+        errorCode: lower,
+        errorLabel: lower.slice(4).replace(/-/g, '_').toUpperCase(),
+      };
+    }
+    const normalized = trimmed.replace(/-/g, '_').toUpperCase();
+    if (FIRESTORE_SYMBOLIC_STATUS_CODES.has(normalized)) {
+      return {
+        errorName,
+        errorCode: normalized,
+        errorLabel: normalized,
+      };
+    }
+  }
+
+  return {
+    errorName,
+    errorLabel: 'UNKNOWN',
+  };
+}
+
 function isFirestoreAlreadyExistsError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) {
     return false;
@@ -1271,11 +1384,13 @@ export class QuotationSubmissionService {
           'A quotation request with this identifier has already been submitted.'
         );
       }
+      const diagnostics = extractSafeStoreErrorDiagnostics(error);
       this.emitOperationalLog({
         event: 'quotation_submission_store_error',
         source: 'firestore_transaction',
         isAuthenticated,
         hasAppCheck: context.hasAppCheck,
+        ...diagnostics,
         timestampIso: now.toISOString(),
       });
       throw new QuotationSubmissionError(

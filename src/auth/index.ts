@@ -3,6 +3,7 @@ export {
   INTERNAL_ERP_ROLES,
   ROLE_METADATA,
   getRoleLabel,
+  getVerifiedRoleDisplayLabel,
   isErpRole,
   isInternalErpRole,
   type ErpRole,

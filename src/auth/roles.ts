@@ -80,3 +80,17 @@ export function getRoleLabel(role: ErpRole | null | undefined): string {
   if (!role || !isErpRole(role)) return 'Unverified';
   return ROLE_METADATA[role].label;
 }
+
+/**
+ * Formats the authoritative role label strictly from verified Firebase ID token
+ * claims state. Never falls back to unverified Firestore `/users/{uid}.role` or
+ * defaults missing/invalid claims to `'Customer'`.
+ */
+export function getVerifiedRoleDisplayLabel(
+  claimsStatus: 'unauthenticated' | 'loading' | 'verified' | 'missing' | 'invalid' | 'error',
+  role: ErpRole | null | undefined
+): string {
+  if (claimsStatus === 'loading') return 'Verifying...';
+  if (claimsStatus === 'verified') return getRoleLabel(role);
+  return 'Unverified';
+}

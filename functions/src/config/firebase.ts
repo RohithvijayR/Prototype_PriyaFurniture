@@ -1,4 +1,4 @@
-import { getApp, getApps, initializeApp, type App } from 'firebase-admin/app';
+import { getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
@@ -10,6 +10,33 @@ export const DEFAULT_FUNCTIONS_REGION = 'asia-south1';
 export function getFunctionsRegion(): string {
   const configured = process.env.FUNCTIONS_REGION?.trim();
   return configured && configured.length > 0 ? configured : DEFAULT_FUNCTIONS_REGION;
+}
+
+/**
+ * Resolves the optional Cloud Functions Gen 2 runtime service account email.
+ * Configured per project via `FUNCTIONS_SERVICE_ACCOUNT` (for example in
+ * `functions/.env.priyafurniture-uat`) to keep source code environment-agnostic.
+ */
+export function getFunctionsServiceAccount(): string | undefined {
+  const configured = process.env.FUNCTIONS_SERVICE_ACCOUNT?.trim();
+  return configured && configured.length > 0 ? configured : undefined;
+}
+
+/**
+ * Shared baseline options for all Gen 2 callable functions.
+ * Omits `serviceAccount` when `FUNCTIONS_SERVICE_ACCOUNT` is unset (e.g. emulators).
+ */
+export function getBaseCallableOptions(): {
+  region: string;
+  maxInstances: number;
+  serviceAccount?: string;
+} {
+  const serviceAccount = getFunctionsServiceAccount();
+  return {
+    region: getFunctionsRegion(),
+    maxInstances: 10,
+    ...(serviceAccount ? { serviceAccount } : {}),
+  };
 }
 
 /**
@@ -29,8 +56,9 @@ export function getConfiguredFirestoreDatabaseId(): string | undefined {
  * Never loads or requires committed service account key files.
  */
 export function getAdminApp(): App {
-  if (getApps().length > 0) {
-    return getApp();
+  const existingDefault = getApps().find((app) => app.name === '[DEFAULT]');
+  if (existingDefault) {
+    return existingDefault;
   }
   return initializeApp();
 }
