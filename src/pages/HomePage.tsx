@@ -260,7 +260,9 @@ export function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
             {CATEGORIES.map((category, idx) => {
-              const count = getProductsByCategory(category.id).length;
+              const categoryProducts = getProductsByCategory(category.id);
+              const count = categoryProducts.length;
+              const categoryImage = category.image || categoryProducts[0]?.images[0]?.url || '';
               return (
                 <Reveal key={category.id} delay={idx * 0.08}>
                   <Link
@@ -269,7 +271,7 @@ export function HomePage() {
                   >
                     <div className="relative aspect-[4/3] overflow-hidden bg-white border-b border-[#EAE1D3]/70 p-6 sm:p-8">
                       <SafeImage
-                        src={category.image}
+                        src={categoryImage}
                         alt={category.imageAlt}
                         fallbackTitle={category.name}
                         containerClassName="bg-white"

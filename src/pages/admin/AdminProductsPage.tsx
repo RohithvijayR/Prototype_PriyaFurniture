@@ -24,6 +24,14 @@ import type {
   UpsertAdminProductInput,
 } from '../../types/adminErp';
 import { SafeImage } from '../../components/SafeImage';
+import { normalizePortableAssetPath } from '../../lib/firebase/mappers';
+import {
+  getCustomizationPlaceholderForCategory,
+  getDefaultCustomizationTextForCategory,
+  getSpecsPlaceholderForCategory,
+  validateAdminProductForm,
+  type AdminProductFormInput,
+} from '../../utils/adminProductValidation';
 import {
   AdminEmptyState,
   AdminGlassPanel,
@@ -32,21 +40,8 @@ import {
   formatInr,
 } from '../../components/admin/AdminUiPrimitives';
 
-interface ProductFormState {
-  id?: string;
-  productCode: string;
+interface ProductFormState extends AdminProductFormInput {
   categoryId: CategoryId;
-  name: string;
-  description: string;
-  imagePath: string;
-  featuresText: string;
-  specsText: string;
-  customizationText: string;
-  pricingMode: 'indicative_starting_from' | 'quote_only';
-  indicativeBaseRateInr: string;
-  isCustomizable: boolean;
-  isActive: boolean;
-  featured: boolean;
 }
 
 const ORIGIN_LABELS: Record<AdminMergedProduct['recordOrigin'], string> = {
@@ -55,17 +50,16 @@ const ORIGIN_LABELS: Record<AdminMergedProduct['recordOrigin'], string> = {
   firestore_addition: 'Added Product',
 };
 
-function emptyProductForm(): ProductFormState {
+function emptyProductForm(categoryId: CategoryId = 'barber-chairs'): ProductFormState {
   return {
     productCode: '',
-    categoryId: 'barber-chairs',
+    categoryId,
     name: '',
     description: '',
     imagePath: '',
     featuresText: '',
     specsText: '',
-    customizationText:
-      'Upholstery leatherette colour customisation\nFrame finish options\nCustom salon dimensions on bulk orders',
+    customizationText: getDefaultCustomizationTextForCategory(categoryId),
     pricingMode: 'quote_only',
     indicativeBaseRateInr: '',
     isCustomizable: true,
@@ -81,7 +75,7 @@ function productToForm(product: AdminMergedProduct): ProductFormState {
     categoryId: product.categoryId,
     name: product.name,
     description: product.description,
-    imagePath: product.imagePaths[0] || '',
+    imagePath: product.imagePaths[0] ? normalizePortableAssetPath(product.imagePaths[0]) : '',
     featuresText: product.features.join('\n'),
     specsText: product.specifications.map((s) => `${s.label}: ${s.value}`).join('\n'),
     customizationText: product.customizationOptions.join('\n'),
@@ -171,8 +165,10 @@ export function AdminProductsPage() {
   };
 
   const openCreateModal = () => {
+    const defaultCategory: CategoryId =
+      categoryFilter !== 'all' ? categoryFilter : 'barber-chairs';
     setEditingProduct(null);
-    setForm(emptyProductForm());
+    setForm(emptyProductForm(defaultCategory));
     setFormError(null);
     setModalOpen(true);
   };
@@ -184,70 +180,34 @@ export function AdminProductsPage() {
     setModalOpen(true);
   };
 
+  const handleModalCategoryChange = (nextCategory: CategoryId) => {
+    setForm((prev) => {
+      const prevDefault = getDefaultCustomizationTextForCategory(prev.categoryId);
+      const isUntouchedDefault =
+        !editingProduct &&
+        (prev.customizationText.trim() === '' ||
+          prev.customizationText.trim() === prevDefault.trim());
+      return {
+        ...prev,
+        categoryId: nextCategory,
+        customizationText: isUntouchedDefault
+          ? getDefaultCustomizationTextForCategory(nextCategory)
+          : prev.customizationText,
+      };
+    });
+  };
+
   const handleSave = async (event: FormEvent) => {
     event.preventDefault();
     setFormError(null);
 
-    if (!form.productCode.trim() || !form.name.trim()) {
-      setFormError('Product code (e.g., PF 021) and model name are required.');
+    const validated = validateAdminProductForm(form, CATEGORIES);
+    if (!validated.ok) {
+      setFormError(validated.error);
       return;
     }
 
-    const categoryObj = CATEGORIES.find((c) => c.id === form.categoryId);
-    const parsedRate =
-      form.pricingMode === 'indicative_starting_from' && form.indicativeBaseRateInr.trim()
-        ? Number(form.indicativeBaseRateInr)
-        : null;
-
-    if (
-      form.pricingMode === 'indicative_starting_from' &&
-      (parsedRate === null || !Number.isFinite(parsedRate) || parsedRate <= 0)
-    ) {
-      setFormError('Enter a valid positive indicative reference rate or switch to Quote Only.');
-      return;
-    }
-
-    const features = form.featuresText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean);
-
-    const specifications = form.specsText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const sep = line.indexOf(':');
-        if (sep === -1) return { label: 'Specification', value: line };
-        return {
-          label: line.slice(0, sep).trim() || 'Specification',
-          value: line.slice(sep + 1).trim(),
-        };
-      })
-      .filter((spec) => Boolean(spec.value));
-
-    const customizationOptions = form.customizationText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean);
-
-    const payload: UpsertAdminProductInput = {
-      id: form.id,
-      productCode: form.productCode.trim().toUpperCase(),
-      categoryId: form.categoryId,
-      categoryLabel: categoryObj?.shortName || form.categoryId,
-      name: form.name.trim(),
-      description: form.description.trim(),
-      features,
-      specifications,
-      imagePaths: form.imagePath.trim() ? [form.imagePath.trim()] : [],
-      indicativeBaseRateInr: parsedRate,
-      pricingMode: form.pricingMode,
-      isCustomizable: form.isCustomizable,
-      customizationOptions,
-      isActive: form.isActive,
-      featured: form.featured,
-    };
+    const payload: UpsertAdminProductInput = validated.payload;
 
     setSaving(true);
     try {
@@ -279,7 +239,7 @@ export function AdminProductsPage() {
       <AdminPageHeader
         eyebrow="Catalogue · Master Product Registry"
         title="Product & Catalogue Management"
-        description="Manages Priya Furniture's authoritative 59-model storefront catalogue alongside Firestore product overlays, customisation options, availability, and indicative reference pricing."
+        description={`Manages Priya Furniture's authoritative ${PRODUCTS.length}-model storefront catalogue across ${CATEGORIES.length} collections alongside Firestore product overlays, additions, customisation options, availability, and indicative reference pricing.`}
         actions={
           <>
             <Link
@@ -590,9 +550,7 @@ export function AdminProductsPage() {
               <select
                 disabled={Boolean(editingProduct)}
                 value={form.categoryId}
-                onChange={(e) =>
-                  setForm((s) => ({ ...s, categoryId: e.target.value as CategoryId }))
-                }
+                onChange={(e) => handleModalCategoryChange(e.target.value as CategoryId)}
                 className="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-[#D9CBB8] dark:border-slate-700 text-[#202735] dark:text-slate-100 disabled:opacity-60"
               >
                 {CATEGORIES.map((cat) => (
@@ -700,7 +658,7 @@ export function AdminProductsPage() {
                 rows={4}
                 value={form.specsText}
                 onChange={(e) => setForm((s) => ({ ...s, specsText: e.target.value }))}
-                placeholder="Frame: Heavy-duty MS powder-coated&#10;Recline: 45–55 degree hydraulic"
+                placeholder={getSpecsPlaceholderForCategory(form.categoryId)}
                 className="w-full px-3.5 py-2 rounded-xl text-xs bg-white dark:bg-slate-800 border border-[#D9CBB8] dark:border-slate-700 text-[#202735] dark:text-slate-100"
               />
             </div>
@@ -711,10 +669,12 @@ export function AdminProductsPage() {
               Customisation Options (one per line)
             </label>
             <textarea
-              rows={2}
+              rows={3}
+              disabled={!form.isCustomizable}
               value={form.customizationText}
               onChange={(e) => setForm((s) => ({ ...s, customizationText: e.target.value }))}
-              className="w-full px-3.5 py-2 rounded-xl text-xs bg-white dark:bg-slate-800 border border-[#D9CBB8] dark:border-slate-700 text-[#202735] dark:text-slate-100"
+              placeholder={getCustomizationPlaceholderForCategory(form.categoryId)}
+              className="w-full px-3.5 py-2 rounded-xl text-xs bg-white dark:bg-slate-800 border border-[#D9CBB8] dark:border-slate-700 text-[#202735] dark:text-slate-100 disabled:opacity-50"
             />
           </div>
 

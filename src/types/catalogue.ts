@@ -1,8 +1,12 @@
-export type CategoryId =
-  | 'pedicure-manicure'
-  | 'barber-chairs'
-  | 'hairwash-stations'
-  | 'facial-beds';
+export const CATALOGUE_CATEGORY_IDS = [
+  'pedicure-manicure',
+  'barber-chairs',
+  'hairwash-stations',
+  'facial-beds',
+  'sofas',
+] as const;
+
+export type CategoryId = (typeof CATALOGUE_CATEGORY_IDS)[number];
 
 export interface ProductImage {
   url: string;

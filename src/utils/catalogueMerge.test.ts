@@ -162,4 +162,69 @@ test('appends newly added active Admin product with category fallback image and 
   );
 });
 
+test('merges active sofa products cleanly with or without imagePaths while preserving all 59 baseline models', () => {
+  const categoriesWithSofas: CatalogueCategory[] = [
+    ...SAMPLE_CATEGORIES,
+    {
+      id: 'sofas',
+      name: 'Sofas',
+      shortName: 'Sofas',
+      tagline: 'Commercial lounge, reception & bespoke upholstered seating',
+      description: 'Commercial sofas',
+      image: '',
+      imageAlt: 'Priya Furniture Sofas collection',
+    },
+  ];
+
+  const sofaWithoutImage: PublicCatalogueOverridePayload = {
+    id: 'sofas-pf-001',
+    slug: 'sofas-pf-001',
+    productCode: 'PF 001',
+    categoryId: 'sofas',
+    categoryLabel: 'Sofas',
+    name: 'Priya Reception 3-Seater Sofa',
+    description: 'Commercial lounge sofa for reception spaces.',
+    features: ['Kiln-dried hardwood frame'],
+    specifications: [{ label: 'Seating', value: '3-Seater' }],
+    imagePaths: [],
+    indicativeBaseRateInr: null,
+    pricingMode: 'quote_only',
+    isCustomizable: true,
+    customizationOptions: ['Fabric shade selection', 'Leg finish options'],
+    isActive: true,
+    featured: true,
+  };
+
+  const sofaWithImage: PublicCatalogueOverridePayload = {
+    ...sofaWithoutImage,
+    id: 'sofas-pf-002',
+    slug: 'sofas-pf-002',
+    productCode: 'PF 002',
+    name: 'Priya Executive Lounge Sofa',
+    imagePaths: ['/assets/catalogue/sofas/pf-002.jpg'],
+    indicativeBaseRateInr: 42000,
+    pricingMode: 'indicative_starting_from',
+  };
+
+  const merged = mergePublicCatalogueProducts(
+    BASE_PRODUCTS,
+    [sofaWithoutImage, sofaWithImage],
+    categoriesWithSofas,
+    (p) => `/Prototype_PriyaFurniture${p}`
+  );
+
+  assert.equal(merged.length, 61);
+  const firstSofa = merged.find((p) => p.id === 'sofas-pf-001');
+  const secondSofa = merged.find((p) => p.id === 'sofas-pf-002');
+  assert.ok(firstSofa);
+  assert.ok(secondSofa);
+  assert.equal(firstSofa.categoryId, 'sofas');
+  assert.equal(firstSofa.images.length, 0);
+  assert.equal(firstSofa.pricingLabel, 'Price on Quotation');
+  assert.deepEqual(firstSofa.customisationOptions, ['Fabric shade selection', 'Leg finish options']);
+  assert.equal(secondSofa.images[0].url, '/Prototype_PriyaFurniture/assets/catalogue/sofas/pf-002.jpg');
+  assert.equal(secondSofa.baseReferenceRate, 42000);
+  assert.equal(secondSofa.pricingLabel, 'Indicative Starting Rate');
+});
+
 console.log(`\nAll ${passed} catalogue merge tests passed.`);

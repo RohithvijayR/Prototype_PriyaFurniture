@@ -780,17 +780,21 @@ export function QuoteRequestPage() {
                                 <option value={CUSTOM_PRODUCT_KEY}>
                                   Custom / Other Category Requirement (Office, Hospital, School, etc.)
                                 </option>
-                                {CATEGORIES.map((category) => (
-                                  <optgroup key={category.id} label={category.name}>
-                                    {products
-                                      .filter((p) => p.categoryId === category.id)
-                                      .map((prod) => (
+                                {CATEGORIES.map((category) => {
+                                  const categoryProducts = products.filter(
+                                    (p) => p.categoryId === category.id
+                                  );
+                                  if (categoryProducts.length === 0) return null;
+                                  return (
+                                    <optgroup key={category.id} label={category.name}>
+                                      {categoryProducts.map((prod) => (
                                         <option key={prod.slug} value={prod.slug}>
                                           {prod.productCode} — {prod.name}
                                         </option>
                                       ))}
-                                  </optgroup>
-                                ))}
+                                    </optgroup>
+                                  );
+                                })}
                               </select>
                               {itemError?.productSlug && (
                                 <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#9B4D17]">

@@ -121,6 +121,7 @@ export function parseProductDocId(
     'barber-chairs',
     'hairwash-stations',
     'facial-beds',
+    'sofas',
   ];
 
   const normalized = productId.trim().toLowerCase();

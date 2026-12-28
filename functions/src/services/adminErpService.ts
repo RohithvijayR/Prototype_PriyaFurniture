@@ -34,6 +34,14 @@ import type {
 import { StaffAccessError } from '../utils/errors';
 import { verifyInternalActor, type CallableAuthContext, type VerifiedActor } from './authVerifier';
 import { createFirebaseAuthAdminPort, createFirestoreStaffAccessStorePort } from './ports';
+import {
+  AdminProductValidationError,
+  VALID_PRODUCT_CATEGORIES,
+  validateAdminProductInput,
+  type ValidatedAdminProductWrite,
+} from './productCatalogueValidation';
+
+export { VALID_PRODUCT_CATEGORIES, validateAdminProductInput, type ValidatedAdminProductWrite };
 
 const COLLECTIONS = {
   USERS: 'users',
@@ -80,12 +88,6 @@ const VALID_ORDER_STATUSES = new Set<OrderStatus>([
   'cancelled',
 ]);
 const VALID_CUSTOMER_CATEGORIES = new Set<CustomerCategory>(['individual', 'business', 'partner']);
-const VALID_PRODUCT_CATEGORIES = new Set([
-  'pedicure-manicure',
-  'barber-chairs',
-  'hairwash-stations',
-  'facial-beds',
-]);
 
 function toIso(value: unknown): string | null {
   if (!value) return null;
@@ -1154,7 +1156,9 @@ export async function listAdminProductOverridesService(
       id: docSnap.id,
       slug: cleanStr(data.slug, 128) || docSnap.id,
       productCode: cleanStr(data.productCode, 32),
-      categoryId: VALID_PRODUCT_CATEGORIES.has(cleanStr(data.categoryId, 40))
+      categoryId: VALID_PRODUCT_CATEGORIES.has(
+        cleanStr(data.categoryId, 40) as AdminProductOverrideRecord['categoryId']
+      )
         ? (data.categoryId as AdminProductOverrideRecord['categoryId'])
         : 'barber-chairs',
       categoryLabel: cleanStr(data.categoryLabel, 120),
@@ -1195,73 +1199,41 @@ export async function upsertAdminProductOverrideService(
   authContext: CallableAuthContext | null | undefined,
   rawInput: unknown
 ): Promise<{ product: AdminProductOverrideRecord }> {
-  const input = (rawInput && typeof rawInput === 'object' ? rawInput : {}) as Partial<UpsertAdminProductInput>;
-  const isUpdate = Boolean(cleanStr(input.id, 128));
+  let validated: ValidatedAdminProductWrite;
+  try {
+    validated = validateAdminProductInput(rawInput);
+  } catch (error) {
+    if (error instanceof AdminProductValidationError) {
+      throw new StaffAccessError('INVALID_ARGUMENT', error.message);
+    }
+    throw error;
+  }
   const actor = await requireVerifiedActor(
     authContext,
-    isUpdate ? 'products.update' : 'products.create'
+    validated.isUpdate ? 'products.update' : 'products.create'
   );
 
-  const productCode = cleanStr(input.productCode, 32).toUpperCase();
-  const categoryId = cleanStr(input.categoryId, 40);
-  const name = cleanStr(input.name, 180);
-  if (!productCode || !VALID_PRODUCT_CATEGORIES.has(categoryId) || !name) {
-    throw new StaffAccessError(
-      'INVALID_ARGUMENT',
-      'Product code, valid category, and product name are required.'
-    );
-  }
-
-  const compositeId =
-    cleanStr(input.id, 128) || `${categoryId}-${slugify(productCode)}`;
-  const rate =
-    input.indicativeBaseRateInr === null || input.indicativeBaseRateInr === undefined
-      ? null
-      : cleanNum(input.indicativeBaseRateInr, 0, 10_000_000);
-
-  const features = Array.isArray(input.features)
-    ? input.features.map((f) => cleanStr(f, 240)).filter(Boolean).slice(0, 20)
-    : [];
-  const specifications = Array.isArray(input.specifications)
-    ? input.specifications
-        .map((s) => ({
-          label: cleanStr(s?.label, 80),
-          value: cleanStr(s?.value, 160),
-        }))
-        .filter((s) => s.label && s.value)
-        .slice(0, 20)
-    : [];
-  const customizationOptions = Array.isArray(input.customizationOptions)
-    ? input.customizationOptions.map((o) => cleanStr(o, 160)).filter(Boolean).slice(0, 20)
-    : [];
-  const imagePaths = Array.isArray(input.imagePaths)
-    ? input.imagePaths
-        .map((p) => cleanStr(p, 300))
-        .filter((p) => p.startsWith('/assets/') || p.startsWith('https://'))
-        .slice(0, 12)
-    : [];
-
   const db = getAdminFirestore();
-  const ref = db.collection(COLLECTIONS.PRODUCTS).doc(compositeId);
+  const ref = db.collection(COLLECTIONS.PRODUCTS).doc(validated.compositeId);
   const existing = await ref.get();
 
   const recordData = {
-    id: compositeId,
-    slug: compositeId,
-    productCode,
-    categoryId: categoryId as AdminProductOverrideRecord['categoryId'],
-    categoryLabel: cleanStr(input.categoryLabel, 120) || categoryId,
-    name,
-    description: cleanStr(input.description, 2000),
-    features,
-    specifications,
-    imagePaths,
-    indicativeBaseRateInr: rate,
-    pricingMode: rate === null ? ('quote_only' as const) : ('indicative_starting_from' as const),
-    isCustomizable: Boolean(input.isCustomizable ?? true),
-    customizationOptions,
-    isActive: input.isActive !== false,
-    featured: Boolean(input.featured),
+    id: validated.compositeId,
+    slug: validated.slug,
+    productCode: validated.productCode,
+    categoryId: validated.categoryId,
+    categoryLabel: validated.categoryLabel,
+    name: validated.name,
+    description: validated.description,
+    features: validated.features,
+    specifications: validated.specifications,
+    imagePaths: validated.imagePaths,
+    indicativeBaseRateInr: validated.indicativeBaseRateInr,
+    pricingMode: validated.pricingMode,
+    isCustomizable: validated.isCustomizable,
+    customizationOptions: validated.customizationOptions,
+    isActive: validated.isActive,
+    featured: validated.featured,
     updatedByUid: actor.uid,
     updatedAt: FieldValue.serverTimestamp(),
     ...(existing.exists ? {} : { createdAt: FieldValue.serverTimestamp() }),

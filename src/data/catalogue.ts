@@ -74,6 +74,16 @@ const RAW_CATEGORIES: CatalogueCategory[] = [
     cataloguePdfUrl: '/assets/aistudio/print_facial_bed_069f3eb0.pdf',
     cataloguePdfLabel: 'Facial Bed Catalogue (PDF)',
   },
+  {
+    id: 'sofas',
+    name: 'Sofas',
+    shortName: 'Sofas',
+    tagline: 'Commercial lounge, reception & bespoke upholstered seating',
+    description:
+      'Reception sofas, waiting-lounge seating, and bespoke upholstered sofas crafted for commercial interiors, salons, studios, and hospitality spaces.',
+    image: '',
+    imageAlt: 'Priya Furniture Sofas collection',
+  },
 ];
 
 export const CATEGORIES: CatalogueCategory[] = RAW_CATEGORIES.map((category) => ({

@@ -11,6 +11,7 @@ export type QuotationCategoryId =
   | 'barber-chairs'
   | 'hairwash-stations'
   | 'facial-beds'
+  | 'sofas'
   | 'custom';
 
 export interface ValidatedQuotationProductSnapshot {
@@ -65,6 +66,7 @@ export const QUOTATION_ALLOWED_CATEGORIES: readonly QuotationCategoryId[] = [
   'barber-chairs',
   'hairwash-stations',
   'facial-beds',
+  'sofas',
   'custom',
 ] as const;
 

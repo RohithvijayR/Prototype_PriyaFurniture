@@ -70,11 +70,18 @@ export interface UpsertAdminCustomerInput {
   notes?: string;
 }
 
+export type ProductCategoryId =
+  | 'pedicure-manicure'
+  | 'barber-chairs'
+  | 'hairwash-stations'
+  | 'facial-beds'
+  | 'sofas';
+
 export interface AdminProductOverrideRecord {
   id: string;
   slug: string;
   productCode: string;
-  categoryId: 'pedicure-manicure' | 'barber-chairs' | 'hairwash-stations' | 'facial-beds';
+  categoryId: ProductCategoryId;
   categoryLabel: string;
   name: string;
   description: string;
@@ -94,7 +101,7 @@ export interface AdminProductOverrideRecord {
 export interface UpsertAdminProductInput {
   id?: string;
   productCode: string;
-  categoryId: 'pedicure-manicure' | 'barber-chairs' | 'hairwash-stations' | 'facial-beds';
+  categoryId: ProductCategoryId;
   categoryLabel: string;
   name: string;
   description: string;
