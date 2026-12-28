@@ -5,6 +5,8 @@
  * operations executed exclusively via Firebase Cloud Functions v2 (Admin SDK).
  */
 
+import type { ProductCategoryId } from '../services/productCatalogueValidation';
+
 export type EnquirySource = 'website' | 'phone' | 'whatsapp';
 
 export type EnquiryStatus =
@@ -74,7 +76,7 @@ export interface AdminProductOverrideRecord {
   id: string;
   slug: string;
   productCode: string;
-  categoryId: 'pedicure-manicure' | 'barber-chairs' | 'hairwash-stations' | 'facial-beds';
+  categoryId: ProductCategoryId;
   categoryLabel: string;
   name: string;
   description: string;
@@ -94,7 +96,7 @@ export interface AdminProductOverrideRecord {
 export interface UpsertAdminProductInput {
   id?: string;
   productCode: string;
-  categoryId: 'pedicure-manicure' | 'barber-chairs' | 'hairwash-stations' | 'facial-beds';
+  categoryId: ProductCategoryId;
   categoryLabel: string;
   name: string;
   description: string;

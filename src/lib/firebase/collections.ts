@@ -8,6 +8,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import type { CategoryId } from '../../types/catalogue';
+import { PRODUCT_CATEGORY_IDS } from '../../utils/adminProductValidation';
 import {
   FIRESTORE_ID_PATTERNS,
   FIRESTORE_SCHEMA_LIMITS,
@@ -116,12 +117,7 @@ export function buildProductDocId(categoryId: CategoryId, productCode: string): 
 export function parseProductDocId(
   productId: string
 ): { categoryId: CategoryId; codeSegment: string } | null {
-  const knownCategories: CategoryId[] = [
-    'pedicure-manicure',
-    'barber-chairs',
-    'hairwash-stations',
-    'facial-beds',
-  ];
+  const knownCategories: readonly CategoryId[] = PRODUCT_CATEGORY_IDS;
 
   const normalized = productId.trim().toLowerCase();
   for (const categoryId of knownCategories) {

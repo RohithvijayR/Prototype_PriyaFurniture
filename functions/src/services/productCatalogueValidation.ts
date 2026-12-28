@@ -116,7 +116,13 @@ export function validateAdminProductInput(rawInput: unknown): ValidatedAdminProd
   if (!normalizedSlugSegment) {
     throw new AdminProductValidationError('Product code could not be normalized.');
   }
-  const compositeId = rawId || `${categoryId}-${normalizedSlugSegment}`;
+  const expectedCompositeId = `${categoryId}-${normalizedSlugSegment}`;
+  if (rawId && rawId !== expectedCompositeId) {
+    throw new AdminProductValidationError(
+      'Product document ID must match the composite ID derived from category and product code.'
+    );
+  }
+  const compositeId = expectedCompositeId;
   if (!DOCUMENT_ID_PATTERN.test(compositeId)) {
     throw new AdminProductValidationError('Product document ID format is invalid.');
   }

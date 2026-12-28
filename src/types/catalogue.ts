@@ -2,7 +2,8 @@ export type CategoryId =
   | 'pedicure-manicure'
   | 'barber-chairs'
   | 'hairwash-stations'
-  | 'facial-beds';
+  | 'facial-beds'
+  | 'sofas';
 
 export interface ProductImage {
   url: string;

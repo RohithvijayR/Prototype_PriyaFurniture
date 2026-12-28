@@ -208,7 +208,7 @@ test('Normal /quote without query parameters leaves row 1 unselected', () => {
 });
 
 test('All four category slugs preselect their respective first catalogue product', () => {
-  const expected: Record<CategoryId, string> = {
+  const expected: Record<Exclude<CategoryId, 'sofas'>, string> = {
     'pedicure-manicure': 'pedicure-manicure-pf-001',
     'barber-chairs': 'barber-chairs-pf-001',
     'hairwash-stations': 'hairwash-stations-pf-001',

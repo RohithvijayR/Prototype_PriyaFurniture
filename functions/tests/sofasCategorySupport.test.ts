@@ -330,4 +330,217 @@ test('Quotation request validation accepts sofas (with or without imagePath) and
   );
 });
 
-console.log(`\nAll ${passed} backend sofasCategorySupport tests passed.`);
+test('Backend product validation rejects mismatched or invalid supplied document IDs', () => {
+  // Wrong category prefix
+  assert.throws(
+    () =>
+      validateAdminProductInput({
+        id: 'barber-chairs-pf-001',
+        productCode: 'PF 001',
+        categoryId: 'sofas',
+        name: 'Mismatched Category ID Sofa',
+        pricingMode: 'quote_only',
+      }),
+    AdminProductValidationError
+  );
+
+  // Wrong product code segment
+  assert.throws(
+    () =>
+      validateAdminProductInput({
+        id: 'sofas-pf-002',
+        productCode: 'PF 001',
+        categoryId: 'sofas',
+        name: 'Mismatched Code ID Sofa',
+        pricingMode: 'quote_only',
+      }),
+    AdminProductValidationError
+  );
+
+  // Invalid characters / traversal attempt
+  assert.throws(
+    () =>
+      validateAdminProductInput({
+        id: '../sofas-pf-001',
+        productCode: 'PF 001',
+        categoryId: 'sofas',
+        name: 'Traversal ID Sofa',
+        pricingMode: 'quote_only',
+      }),
+    AdminProductValidationError
+  );
+});
+
+async function runAsyncRbacTests() {
+  const { applyAdminProductOverrideWithTx } = await import('../src/services/adminErpService');
+  const { StaffAccessError } = await import('../src/utils/errors');
+
+  const createOnlyActor = {
+    uid: 'staff_creator',
+    email: 'creator@priyafurniture.local',
+    role: 'staff' as const,
+    permissions: ['products.read', 'products.create'] as const,
+    accountStatus: 'active' as const,
+  };
+  const updateOnlyActor = {
+    uid: 'staff_updater',
+    email: 'updater@priyafurniture.local',
+    role: 'staff' as const,
+    permissions: ['products.read', 'products.update'] as const,
+    accountStatus: 'active' as const,
+  };
+  const ownerActor = {
+    uid: 'owner_uid',
+    email: 'owner@priyafurniture.local',
+    role: 'owner' as const,
+    permissions: ['products.read', 'products.create', 'products.update'] as const,
+    accountStatus: 'active' as const,
+  };
+
+  const baseCreateInput = {
+    productCode: 'PF 001',
+    categoryId: 'sofas',
+    categoryLabel: 'Sofas',
+    name: 'Test RBAC Sofa',
+    pricingMode: 'quote_only' as const,
+  };
+
+  // 1. Create-only permission CANNOT overwrite an existing product (even without input.id)
+  let wroteOnCreateBypass = false;
+  await assert.rejects(
+    async () => {
+      await applyAdminProductOverrideWithTx(
+        { ...createOnlyActor, permissions: [...createOnlyActor.permissions] },
+        baseCreateInput,
+        async (_id, op) => {
+          await op({
+            exists: true,
+            set: () => {
+              wroteOnCreateBypass = true;
+            },
+          });
+        }
+      );
+    },
+    (err: unknown) =>
+      err instanceof StaffAccessError &&
+      err.code === 'PERMISSION_DENIED' &&
+      err.message.includes('products.update')
+  );
+  assert.equal(wroteOnCreateBypass, false);
+  passed += 1;
+  console.log('PASS: RBAC blocks products.create-only actor from overwriting an existing product');
+
+  // 2. Update-only permission CANNOT create a missing product (even when input.id is supplied)
+  let wroteOnUpdateBypass = false;
+  await assert.rejects(
+    async () => {
+      await applyAdminProductOverrideWithTx(
+        { ...updateOnlyActor, permissions: [...updateOnlyActor.permissions] },
+        { ...baseCreateInput, id: 'sofas-pf-001' },
+        async (_id, op) => {
+          await op({
+            exists: false,
+            set: () => {
+              wroteOnUpdateBypass = true;
+            },
+          });
+        }
+      );
+    },
+    (err: unknown) =>
+      err instanceof StaffAccessError &&
+      err.code === 'PERMISSION_DENIED' &&
+      err.message.includes('products.create')
+  );
+  assert.equal(wroteOnUpdateBypass, false);
+  passed += 1;
+  console.log('PASS: RBAC blocks products.update-only actor from creating a missing product');
+
+  // 3. Correct create permission succeeds on a missing product and sets createdAt
+  let createdPayload: Record<string, unknown> | null = null;
+  await applyAdminProductOverrideWithTx(
+    { ...createOnlyActor, permissions: [...createOnlyActor.permissions] },
+    baseCreateInput,
+    async (compositeId, op) => {
+      assert.equal(compositeId, 'sofas-pf-001');
+      await op({
+        exists: false,
+        set: (data) => {
+          createdPayload = data;
+        },
+      });
+    }
+  );
+  assert.ok(createdPayload);
+  assert.equal('createdAt' in createdPayload, true);
+  assert.equal((createdPayload as Record<string, unknown>).updatedByUid, 'staff_creator');
+  passed += 1;
+  console.log('PASS: RBAC allows products.create actor to create a missing product');
+
+  // 4. Correct update permission succeeds on an existing product and omits createdAt
+  let updatedPayload: Record<string, unknown> | null = null;
+  await applyAdminProductOverrideWithTx(
+    { ...updateOnlyActor, permissions: [...updateOnlyActor.permissions] },
+    { ...baseCreateInput, id: 'sofas-pf-001' },
+    async (compositeId, op) => {
+      assert.equal(compositeId, 'sofas-pf-001');
+      await op({
+        exists: true,
+        set: (data) => {
+          updatedPayload = data;
+        },
+      });
+    }
+  );
+  assert.ok(updatedPayload);
+  assert.equal('createdAt' in updatedPayload, false);
+  assert.equal((updatedPayload as Record<string, unknown>).updatedByUid, 'staff_updater');
+  passed += 1;
+  console.log('PASS: RBAC allows products.update actor to update an existing product');
+
+  // 5. Owner can both create and update
+  let ownerCalls = 0;
+  for (const exists of [false, true]) {
+    await applyAdminProductOverrideWithTx(
+      { ...ownerActor, permissions: [...ownerActor.permissions] },
+      { ...baseCreateInput, ...(exists ? { id: 'sofas-pf-001' } : {}) },
+      async (_id, op) => {
+        await op({
+          exists,
+          set: () => {
+            ownerCalls += 1;
+          },
+        });
+      }
+    );
+  }
+  assert.equal(ownerCalls, 2);
+  passed += 1;
+  console.log('PASS: Owner retains both create and update capabilities');
+
+  // 6. Mismatched ID is rejected before running the transaction
+  let txCalled = false;
+  await assert.rejects(
+    async () => {
+      await applyAdminProductOverrideWithTx(
+        { ...ownerActor, permissions: [...ownerActor.permissions] },
+        { ...baseCreateInput, id: 'barber-chairs-pf-001' },
+        async () => {
+          txCalled = true;
+        }
+      );
+    },
+    (err: unknown) => err instanceof StaffAccessError && err.code === 'INVALID_ARGUMENT'
+  );
+  assert.equal(txCalled, false);
+  passed += 1;
+  console.log('PASS: Mismatched supplied ID is rejected before running the transaction');
+
+  console.log(`\nAll ${passed} backend sofasCategorySupport tests passed.`);
+}
+
+void runAsyncRbacTests().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
