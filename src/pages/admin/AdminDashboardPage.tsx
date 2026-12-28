@@ -84,8 +84,14 @@ const QUICK_ACTIONS: ReadonlyArray<{
     moduleId: 'manufacturing',
   },
   {
+    label: 'Custom / Offline Bill Generator',
+    detail: 'Create GST or Proforma bills directly without an order',
+    to: '/admin/billing?mode=custom',
+    moduleId: 'billing',
+  },
+  {
     label: 'Issue GST / Proforma Invoice',
-    detail: 'Generate printable tax invoices & log receipts',
+    detail: 'Bill confirmed orders, print PDFs & log receipts',
     to: '/admin/billing',
     moduleId: 'billing',
   },

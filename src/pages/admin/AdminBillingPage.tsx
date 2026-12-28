@@ -13,12 +13,14 @@ import {
   AdminErpError,
   createAdminInvoice,
   fetchAdminBusinessSettings,
+  fetchAdminCustomers,
   fetchAdminInvoices,
   fetchAdminOrders,
   recordAdminInvoicePayment,
 } from '../../services/adminErpService';
 import type {
   AdminBusinessSettingsRecord,
+  AdminCustomerRecord,
   AdminInvoiceRecord,
   AdminOrderRecord,
   InvoicePaymentEntry,
@@ -26,6 +28,7 @@ import type {
   InvoiceType,
 } from '../../types/adminErp';
 import { printInvoiceDocument } from '../../utils/invoiceDocument';
+import { CustomInvoiceModal } from '../../components/admin/CustomInvoiceModal';
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -53,6 +56,7 @@ export function AdminBillingPage() {
 
   const [invoices, setInvoices] = useState<AdminInvoiceRecord[]>([]);
   const [orders, setOrders] = useState<AdminOrderRecord[]>([]);
+  const [customers, setCustomers] = useState<AdminCustomerRecord[]>([]);
   const [settings, setSettings] = useState<AdminBusinessSettingsRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<AdminErpError | null>(null);
@@ -75,8 +79,10 @@ export function AdminBillingPage() {
   const [upgradingProforma, setUpgradingProforma] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Create invoice modal
+  // Order-linked invoice modal
   const [createOpen, setCreateOpen] = useState(false);
+  // Direct / offline custom bill modal
+  const [customCreateOpen, setCustomCreateOpen] = useState(false);
   const [orderId, setOrderId] = useState('');
   const [invoiceType, setInvoiceType] = useState<InvoiceType>('tax_invoice');
   const [customerGstin, setCustomerGstin] = useState('');
@@ -100,10 +106,11 @@ export function AdminBillingPage() {
     setLoading(true);
     setError(null);
     try {
-      const [invRes, ordRes, setRes] = await Promise.allSettled([
+      const [invRes, ordRes, setRes, custRes] = await Promise.allSettled([
         fetchAdminInvoices(),
         fetchAdminOrders(),
         fetchAdminBusinessSettings(),
+        fetchAdminCustomers(),
       ]);
       if (invRes.status === 'rejected') throw invRes.reason;
       setInvoices(invRes.value.items);
@@ -112,6 +119,9 @@ export function AdminBillingPage() {
       }
       if (setRes.status === 'fulfilled') {
         setSettings(setRes.value.settings);
+      }
+      if (custRes.status === 'fulfilled') {
+        setCustomers(custRes.value.items);
       }
       setSelectedInvoice((prev) =>
         prev ? invRes.value.items.find((i) => i.id === prev.id) ?? null : null
@@ -130,6 +140,14 @@ export function AdminBillingPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  // Auto-open Custom / Offline Bill Generator when deep-linked (?mode=custom)
+  useEffect(() => {
+    const requestedMode = searchParams.get('mode');
+    if (requestedMode !== 'custom' || loading || !canCreate) return;
+    setCustomCreateOpen(true);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams, loading, canCreate]);
 
   // Auto-open prefilled GST/Proforma Invoice modal when deep-linked from Orders (?orderId=...)
   useEffect(() => {
@@ -279,14 +297,26 @@ export function AdminBillingPage() {
     setPayError(null);
     setUpgradingProforma(true);
     try {
-      const { invoice } = await createAdminInvoice({
-        orderId: selectedInvoice.orderId,
-        type: 'tax_invoice',
-        customerGstin: selectedInvoice.customerGstin || undefined,
-        billingAddress: selectedInvoice.billingAddress || undefined,
-        dueDateIso: selectedInvoice.dueDateIso || defaultDueDateIso(),
-        notes: selectedInvoice.notes || undefined,
-      });
+      const { invoice } = await createAdminInvoice(
+        selectedInvoice.orderId
+          ? {
+              mode: 'order',
+              orderId: selectedInvoice.orderId,
+              type: 'tax_invoice',
+              customerGstin: selectedInvoice.customerGstin || undefined,
+              billingAddress: selectedInvoice.billingAddress || undefined,
+              dueDateIso: selectedInvoice.dueDateIso || defaultDueDateIso(),
+              notes: selectedInvoice.notes || undefined,
+            }
+          : {
+              sourceProformaInvoiceId: selectedInvoice.id,
+              type: 'tax_invoice',
+              customerGstin: selectedInvoice.customerGstin || undefined,
+              billingAddress: selectedInvoice.billingAddress || undefined,
+              dueDateIso: selectedInvoice.dueDateIso || defaultDueDateIso(),
+              notes: selectedInvoice.notes || undefined,
+            }
+      );
       setSelectedInvoice(invoice);
       setFeedback(
         `Upgraded Proforma ${selectedInvoice.invoiceNumber} to final GST Tax Invoice ${invoice.invoiceNumber}. All verified advances were carried forward without double-counting.`
@@ -308,7 +338,7 @@ export function AdminBillingPage() {
       <AdminPageHeader
         eyebrow="Finance & Analytics · Commercial Billing"
         title="Billing & GST Invoicing"
-        description="Generate Proforma and GST Tax Invoices directly from confirmed orders, print formal A4 invoices with company GST/bank details, and record advance and balance payment receipts."
+        description="Generate Proforma and GST Tax Invoices from confirmed orders or directly for walk-in and offline sales, print A4 invoices with company GST/bank details, and record payment receipts."
         actions={
           <>
             <button
@@ -321,14 +351,24 @@ export function AdminBillingPage() {
               <span>Refresh</span>
             </button>
             {canCreate && (
-              <button
-                type="button"
-                onClick={handleOpenCreate}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium bg-[#202735] dark:bg-amber-600 text-white hover:bg-[#2E3647] dark:hover:bg-amber-500 cursor-pointer whitespace-nowrap"
-              >
-                <FilePlus2 className="w-3.5 h-3.5" />
-                <span>Generate Invoice</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setCustomCreateOpen(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium bg-[#9B4D17] hover:bg-[#7E3D10] dark:bg-amber-600 dark:hover:bg-amber-500 text-white cursor-pointer whitespace-nowrap"
+                >
+                  <Receipt className="w-3.5 h-3.5" />
+                  <span>Custom / Offline Bill</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenCreate}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium bg-[#202735] dark:bg-slate-700 text-white hover:bg-[#2E3647] dark:hover:bg-slate-600 cursor-pointer whitespace-nowrap"
+                >
+                  <FilePlus2 className="w-3.5 h-3.5" />
+                  <span>Invoice From Order</span>
+                </button>
+              </>
             )}
           </>
         }
@@ -435,19 +475,29 @@ export function AdminBillingPage() {
             title={invoices.length === 0 ? 'No invoices generated yet' : 'No matching invoices'}
             description={
               invoices.length === 0
-                ? 'Generate Proforma or GST Tax Invoices from confirmed orders to print billing documents and track customer payment receipts.'
+                ? 'Generate a Custom / Offline Bill for walk-in or phone orders, or issue an invoice from a confirmed ERP order.'
                 : 'Adjust your search keywords or filter selections.'
             }
             action={
               canCreate ? (
-                <button
-                  type="button"
-                  onClick={handleOpenCreate}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium bg-[#202735] dark:bg-amber-600 text-white cursor-pointer"
-                >
-                  <FilePlus2 className="w-3.5 h-3.5" />
-                  <span>Generate First Invoice</span>
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setCustomCreateOpen(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium bg-[#9B4D17] dark:bg-amber-600 text-white cursor-pointer"
+                  >
+                    <Receipt className="w-3.5 h-3.5" />
+                    <span>Create Custom / Offline Bill</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenCreate}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium bg-[#202735] dark:bg-slate-700 text-white cursor-pointer"
+                  >
+                    <FilePlus2 className="w-3.5 h-3.5" />
+                    <span>Invoice From Order</span>
+                  </button>
+                </div>
               ) : undefined
             }
           />
@@ -482,7 +532,8 @@ export function AdminBillingPage() {
                         {inv.invoiceNumber}
                       </div>
                       <div className="text-[11px] text-[#586070] dark:text-slate-400">
-                        {inv.type === 'proforma' ? 'Proforma' : 'GST Tax Invoice'} · {inv.orderNumber}
+                        {inv.type === 'proforma' ? 'Proforma' : 'GST Tax Invoice'} ·{' '}
+                        {inv.orderId ? inv.orderNumber : 'Direct / Offline'}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
@@ -530,7 +581,11 @@ export function AdminBillingPage() {
         title={selectedInvoice ? selectedInvoice.invoiceNumber : 'Invoice'}
         subtitle={
           selectedInvoice
-            ? `${selectedInvoice.type === 'proforma' ? 'Proforma Invoice' : 'GST Tax Invoice'} · Order ${selectedInvoice.orderNumber}`
+            ? `${selectedInvoice.type === 'proforma' ? 'Proforma Invoice' : 'GST Tax Invoice'} · ${
+                selectedInvoice.orderId
+                  ? `Order ${selectedInvoice.orderNumber}`
+                  : 'Direct / Offline Sale'
+              }`
             : undefined
         }
         onClose={() => setSelectedInvoice(null)}
@@ -749,14 +804,26 @@ export function AdminBillingPage() {
         maxWidthClass="max-w-lg"
       >
         {orders.length === 0 ? (
-          <div className="py-6 text-center space-y-2">
+          <div className="py-6 text-center space-y-3">
             <Receipt className="w-8 h-8 text-[#9B4D17] dark:text-amber-400 mx-auto" />
             <p className="text-sm font-medium text-[#202735] dark:text-slate-100">
               No confirmed orders available to invoice
             </p>
             <p className="text-xs text-[#586070] dark:text-slate-400">
-              Convert an approved quotation into an order before generating a billing invoice.
+              Need a bill for a walk-in, phone, or WhatsApp sale without creating an order? Use the
+              Custom / Offline Bill Generator instead.
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                setCreateOpen(false);
+                setCustomCreateOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium bg-[#9B4D17] hover:bg-[#7E3D10] dark:bg-amber-600 text-white cursor-pointer"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>Open Custom / Offline Bill Generator</span>
+            </button>
           </div>
         ) : (
           <form onSubmit={handleCreateInvoice} className="space-y-4">
@@ -874,6 +941,24 @@ export function AdminBillingPage() {
           </form>
         )}
       </AdminModal>
+
+      {/* Custom / Direct Offline Bill Generator Modal */}
+      <CustomInvoiceModal
+        open={customCreateOpen}
+        onClose={() => setCustomCreateOpen(false)}
+        customers={customers}
+        settings={settings}
+        onCreated={(invoice) => {
+          setCustomCreateOpen(false);
+          setSelectedInvoice(invoice);
+          setPayError(null);
+          setPayAmount(invoice.balanceDueInr > 0 ? String(invoice.balanceDueInr) : '');
+          setFeedback(
+            `Generated Direct / Offline ${invoice.type === 'proforma' ? 'Proforma' : 'GST Tax'} Bill ${invoice.invoiceNumber} (${formatInr(invoice.grandTotalInr)}). You can print or save the A4 PDF immediately.`
+          );
+          void loadData();
+        }}
+      />
     </div>
   );
 }

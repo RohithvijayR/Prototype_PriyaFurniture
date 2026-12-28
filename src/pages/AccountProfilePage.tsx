@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CheckCircle2,
   FileText,
+  LayoutDashboard,
   Loader2,
   LogOut,
   RefreshCw,
@@ -84,10 +85,15 @@ function formatEnumLabel(value: string): string {
     .join(' ');
 }
 
-export function AccountProfilePage() {
+interface AccountProfilePageProps {
+  embeddedInAdmin?: boolean;
+}
+
+export function AccountProfilePage({ embeddedInAdmin = false }: AccountProfilePageProps) {
   const { user, profile, profileLoading, profileError, refreshProfile, saveProfile, logout } =
     useAuth();
-  const { role: verifiedRole, claimsStatus } = useAuthorization();
+  const { role: verifiedRole, claimsStatus, isInternalErpUser } = useAuthorization();
+  const canOpenAdminPanel = isInternalErpUser();
   const { products } = useCatalogue();
   const navigate = useNavigate();
 
@@ -238,12 +244,26 @@ export function AccountProfilePage() {
   const isSuspended = profile?.accountStatus === 'suspended';
 
   return (
-    <main className="bg-white">
+    <main className={embeddedInAdmin ? 'bg-transparent' : 'bg-white'}>
       {/* Header Band */}
-      <section className="bg-[#F5F0E8] border-b border-[#D9CBB8]/80 pt-28 sm:pt-32 lg:pt-36 pb-12 lg:pb-14">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <section
+        className={
+          embeddedInAdmin
+            ? 'rounded-2xl bg-white/85 border border-[#D9CBB8]/85 p-6 sm:p-8 mb-6'
+            : 'bg-[#F5F0E8] border-b border-[#D9CBB8]/80 pt-28 sm:pt-32 lg:pt-36 pb-12 lg:pb-14'
+        }
+      >
+        <div
+          className={
+            embeddedInAdmin
+              ? 'flex flex-col md:flex-row md:items-end justify-between gap-6'
+              : 'max-w-7xl mx-auto px-5 sm:px-8 flex flex-col md:flex-row md:items-end justify-between gap-6'
+          }
+        >
           <div className="space-y-2.5 max-w-2xl">
-            <p className="text-sm font-medium text-[#9B4D17]">Account Profile</p>
+            <p className="text-sm font-medium text-[#9B4D17]">
+              {embeddedInAdmin ? 'Internal ERP · Account Profile' : 'Account Profile'}
+            </p>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium text-[#202735] leading-tight">
               {profile?.displayName || user?.displayName || 'My Account'}
             </h1>
@@ -264,25 +284,42 @@ export function AccountProfilePage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="self-start md:self-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-full bg-white text-[#202735] border border-[#D9CBB8] hover:border-[#202735] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
-          >
-            {loggingOut ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <LogOut className="w-4 h-4" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
+            {canOpenAdminPanel && !embeddedInAdmin && (
+              <Link
+                to="/admin"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-full bg-[#202735] text-white hover:bg-[#2E3647] transition-colors whitespace-nowrap"
+              >
+                <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
+                <span>Open Admin ERP</span>
+              </Link>
             )}
-            <span>{loggingOut ? 'Signing Out...' : 'Sign Out'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-full bg-white text-[#202735] border border-[#D9CBB8] hover:border-[#202735] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+            >
+              {loggingOut ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{loggingOut ? 'Signing Out...' : 'Sign Out'}</span>
+            </button>
+          </div>
         </div>
       </section>
 
       {/* Main Content */}
-      <section className="py-12 lg:py-16">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8">
+      <section className={embeddedInAdmin ? 'pb-6' : 'py-12 lg:py-16'}>
+        <div
+          className={
+            embeddedInAdmin
+              ? 'rounded-2xl bg-white border border-[#D9CBB8]/85 p-6 sm:p-8'
+              : 'max-w-7xl mx-auto px-5 sm:px-8'
+          }
+        >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             {/* Editable Profile Form */}
             <div className="lg:col-span-8">
@@ -916,54 +953,90 @@ export function AccountProfilePage() {
                 </dl>
               </div>
 
-              <div className="rounded-3xl bg-[#202735] text-[#F5F0E8] p-7 space-y-5">
-                <div className="space-y-2">
-                  <h3 className="font-display text-xl font-medium text-white">
-                    Ready for a project quote?
-                  </h3>
-                  <p className="text-xs text-[#D9CBB8] leading-relaxed">
-                    Browse all {products.length} Priya Furniture models across our{' '}
-                    {CATEGORIES.length} collections or submit a multi-item B2B quotation inquiry
-                    directly to our sales desk.
+              {canOpenAdminPanel ? (
+                <div className="rounded-3xl bg-[#202735] text-[#F5F0E8] p-7 space-y-5">
+                  <div className="space-y-2">
+                    <h3 className="font-display text-xl font-medium text-white">
+                      Priya Furniture ERP Workspace
+                    </h3>
+                    <p className="text-xs text-[#D9CBB8] leading-relaxed">
+                      Jump straight into your internal ERP modules to manage enquiries, quotations,
+                      orders, billing, manufacturing, and the {products.length}-model catalogue.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5">
+                    <Link
+                      to="/admin"
+                      className="min-h-[44px] group inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-full bg-[#9B4D17] text-white hover:bg-[#7E3D10] transition-colors whitespace-nowrap"
+                    >
+                      <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
+                      <span>Open ERP Dashboard</span>
+                    </Link>
+                    <Link
+                      to="/admin/billing?mode=custom"
+                      className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium rounded-full bg-white text-[#202735] hover:bg-[#F5F0E8] transition-colors whitespace-nowrap"
+                    >
+                      Custom / Offline Bill Generator
+                    </Link>
+                    <Link
+                      to="/admin/settings"
+                      className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium rounded-full text-white border border-white/25 hover:border-white transition-colors whitespace-nowrap"
+                    >
+                      Business &amp; Tax Settings
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-3xl bg-[#202735] text-[#F5F0E8] p-7 space-y-5">
+                  <div className="space-y-2">
+                    <h3 className="font-display text-xl font-medium text-white">
+                      Ready for a project quote?
+                    </h3>
+                    <p className="text-xs text-[#D9CBB8] leading-relaxed">
+                      Browse all {products.length} Priya Furniture models across our{' '}
+                      {CATEGORIES.length} collections or submit a multi-item B2B quotation inquiry
+                      directly to our sales desk.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5">
+                    <Link
+                      to="/quotations"
+                      className="min-h-[44px] group inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-full bg-white text-[#202735] hover:bg-[#F5F0E8] transition-colors whitespace-nowrap"
+                    >
+                      <FileText className="w-4 h-4" aria-hidden="true" />
+                      <span>My Quotations</span>
+                    </Link>
+                    <Link
+                      to="/quote"
+                      className="min-h-[44px] group inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-full bg-[#9B4D17] text-white hover:bg-[#7E3D10] transition-colors whitespace-nowrap"
+                    >
+                      <span>Request a Quote</span>
+                      <ArrowRight
+                        className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                    <Link
+                      to="/catalogue"
+                      className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium rounded-full text-white border border-white/25 hover:border-white transition-colors whitespace-nowrap"
+                    >
+                      Browse Catalogue
+                    </Link>
+                  </div>
+
+                  <p className="pt-3 border-t border-white/12 text-xs text-[#D9CBB8]/80">
+                    Direct sales:{' '}
+                    <a
+                      href={CATALOGUE_CONTACT.mobileHref}
+                      className="font-mono text-white tabular-nums underline underline-offset-2"
+                    >
+                      {CATALOGUE_CONTACT.mobile}
+                    </a>
                   </p>
                 </div>
-
-                <div className="flex flex-col gap-2.5">
-                  <Link
-                    to="/quotations"
-                    className="min-h-[44px] group inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-full bg-white text-[#202735] hover:bg-[#F5F0E8] transition-colors whitespace-nowrap"
-                  >
-                    <FileText className="w-4 h-4" aria-hidden="true" />
-                    <span>My Quotations</span>
-                  </Link>
-                  <Link
-                    to="/quote"
-                    className="min-h-[44px] group inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-full bg-[#9B4D17] text-white hover:bg-[#7E3D10] transition-colors whitespace-nowrap"
-                  >
-                    <span>Request a Quote</span>
-                    <ArrowRight
-                      className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                  <Link
-                    to="/catalogue"
-                    className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium rounded-full text-white border border-white/25 hover:border-white transition-colors whitespace-nowrap"
-                  >
-                    Browse Catalogue
-                  </Link>
-                </div>
-
-                <p className="pt-3 border-t border-white/12 text-xs text-[#D9CBB8]/80">
-                  Direct sales:{' '}
-                  <a
-                    href={CATALOGUE_CONTACT.mobileHref}
-                    className="font-mono text-white tabular-nums underline underline-offset-2"
-                  >
-                    {CATALOGUE_CONTACT.mobile}
-                  </a>
-                </p>
-              </div>
+              )}
             </aside>
           </div>
         </div>

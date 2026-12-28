@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, FileText, LogOut, Menu, User, X } from 'lucide-react';
+import { ArrowRight, FileText, LayoutDashboard, LogOut, Menu, User, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useAuthorization } from '../contexts/AuthorizationContext';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 
 type NavKey = 'home' | 'catalogue' | 'categories' | 'about' | 'contact';
@@ -28,9 +29,11 @@ export function Navbar() {
   const [activeHomeSection, setActiveHomeSection] = useState<NavKey>('home');
 
   const { user, profile, authLoading, logout } = useAuth();
+  const { isInternalErpUser } = useAuthorization();
   const location = useLocation();
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
+  const canOpenAdminPanel = Boolean(user && isInternalErpUser());
 
   const isHomePage = location.pathname === '/';
   const useDarkGlass = isHomePage && !isPastHero;
@@ -230,27 +233,41 @@ export function Navbar() {
                 })}
               </nav>
 
-              {/* Right: Authenticated Quotations / Account / Login & Prominent Request a Quote CTA */}
+              {/* Right: Authenticated Admin Panel / Quotations / Account / Login & Prominent Request a Quote CTA */}
               <div className="hidden lg:flex items-center gap-2 shrink-0">
                 {user ? (
                   <>
+                    {canOpenAdminPanel ? (
+                      <Link
+                        to="/admin"
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-full transition-colors duration-200 whitespace-nowrap shrink-0 ${
+                          useDarkGlass
+                            ? 'bg-white text-[#202735] hover:bg-[#F5F0E8] shadow-sm'
+                            : 'bg-[#202735] text-white hover:bg-[#2E3647] shadow-sm'
+                        }`}
+                      >
+                        <LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Admin Panel</span>
+                      </Link>
+                    ) : (
+                      <Link
+                        to="/quotations"
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-full transition-colors duration-200 whitespace-nowrap shrink-0 ${
+                          useDarkGlass
+                            ? location.pathname.startsWith('/quotations')
+                              ? 'bg-white/18 text-white'
+                              : 'text-white/90 hover:text-white hover:bg-white/10'
+                            : location.pathname.startsWith('/quotations')
+                              ? 'bg-[#202735]/[0.08] text-[#202735]'
+                              : 'text-[#202735] hover:bg-[#202735]/[0.06]'
+                        }`}
+                      >
+                        <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>My Quotations</span>
+                      </Link>
+                    )}
                     <Link
-                      to="/quotations"
-                      className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-full transition-colors duration-200 whitespace-nowrap shrink-0 ${
-                        useDarkGlass
-                          ? location.pathname.startsWith('/quotations')
-                            ? 'bg-white/18 text-white'
-                            : 'text-white/90 hover:text-white hover:bg-white/10'
-                          : location.pathname.startsWith('/quotations')
-                            ? 'bg-[#202735]/[0.08] text-[#202735]'
-                            : 'text-[#202735] hover:bg-[#202735]/[0.06]'
-                      }`}
-                    >
-                      <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>My Quotations</span>
-                    </Link>
-                    <Link
-                      to="/account"
+                      to={canOpenAdminPanel ? '/admin/profile' : '/account'}
                       className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-full transition-colors duration-200 whitespace-nowrap shrink-0 ${
                         useDarkGlass
                           ? location.pathname === '/account'
@@ -296,12 +313,26 @@ export function Navbar() {
 
               {/* Mobile Compact Controls */}
               <div className="flex lg:hidden items-center gap-2 shrink-0">
-                <Link
-                  to="/quote"
-                  className="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-full bg-[#9B4D17] text-white hover:bg-[#7E3D10] transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] whitespace-nowrap shrink-0"
-                >
-                  Request Quote
-                </Link>
+                {canOpenAdminPanel ? (
+                  <Link
+                    to="/admin"
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
+                      useDarkGlass
+                        ? 'bg-white text-[#202735] hover:bg-[#F5F0E8]'
+                        : 'bg-[#202735] text-white hover:bg-[#2E3647]'
+                    }`}
+                  >
+                    <LayoutDashboard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Admin</span>
+                  </Link>
+                ) : (
+                  <Link
+                    to="/quote"
+                    className="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-full bg-[#9B4D17] text-white hover:bg-[#7E3D10] transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] whitespace-nowrap shrink-0"
+                  >
+                    Request Quote
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => setMobileOpen((prev) => !prev)}
@@ -374,9 +405,19 @@ export function Navbar() {
                   })}
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-[#202735]/10 flex flex-col sm:flex-row gap-2.5">
+                <div className="mt-4 pt-4 border-t border-[#202735]/10 flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
                   {user ? (
                     <>
+                      {canOpenAdminPanel && (
+                        <Link
+                          to="/admin"
+                          onClick={() => setMobileOpen(false)}
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium rounded-full bg-[#202735] text-white hover:bg-[#2E3647] transition-colors whitespace-nowrap"
+                        >
+                          <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
+                          <span>Open Admin Panel</span>
+                        </Link>
+                      )}
                       <Link
                         to="/quotations"
                         onClick={() => setMobileOpen(false)}
@@ -386,7 +427,7 @@ export function Navbar() {
                         <span>My Quotations</span>
                       </Link>
                       <Link
-                        to="/account"
+                        to={canOpenAdminPanel ? '/admin/profile' : '/account'}
                         onClick={() => setMobileOpen(false)}
                         className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium rounded-full text-[#202735] bg-white/75 border border-[#202735]/15 hover:border-[#202735] transition-colors whitespace-nowrap"
                       >

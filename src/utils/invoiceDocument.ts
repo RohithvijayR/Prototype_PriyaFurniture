@@ -83,7 +83,11 @@ export function buildInvoiceDocumentHtml(
     <div style="text-align:right;">
       <div style="font-size:11px;letter-spacing:0.08em;color:#9B4D17;font-weight:600;">${escapeHtml(docTitle)}</div>
       <div style="font-size:18px;font-weight:700;margin-top:2px;">${escapeHtml(invoice.invoiceNumber)}</div>
-      <div style="font-size:12px;color:#586070;margin-top:4px;">Order Ref: ${escapeHtml(invoice.orderNumber)}</div>
+      <div style="font-size:12px;color:#586070;margin-top:4px;">${
+        invoice.orderId
+          ? `Order Ref: ${escapeHtml(invoice.orderNumber)}`
+          : 'Reference: Direct / Offline Sale'
+      }</div>
       <div style="font-size:12px;color:#586070;">Issue Date: ${escapeHtml(invoice.issueDateIso)}</div>
       <div style="font-size:12px;color:#586070;">Due Date: ${escapeHtml(invoice.dueDateIso)}</div>
     </div>
@@ -95,7 +99,13 @@ export function buildInvoiceDocumentHtml(
       <div style="font-weight:600;font-size:14px;">${escapeHtml(invoice.customerName)}</div>
       ${invoice.organizationName ? `<div>${escapeHtml(invoice.organizationName)}</div>` : ''}
       ${invoice.billingAddress ? `<div style="color:#586070;margin-top:2px;">${escapeHtml(invoice.billingAddress)}</div>` : ''}
-      <div style="color:#586070;">${escapeHtml(invoice.customerPhone)}${invoice.customerEmail ? ` · ${escapeHtml(invoice.customerEmail)}` : ''}</div>
+      ${
+        invoice.customerPhone || invoice.customerEmail
+          ? `<div style="color:#586070;">${escapeHtml(
+              [invoice.customerPhone, invoice.customerEmail].filter(Boolean).join(' · ')
+            )}</div>`
+          : ''
+      }
       ${invoice.customerGstin ? `<div style="font-weight:600;margin-top:4px;">Buyer GSTIN: ${escapeHtml(invoice.customerGstin)}</div>` : ''}
     </div>
     <div class="box">

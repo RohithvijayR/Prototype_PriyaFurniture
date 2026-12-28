@@ -625,6 +625,8 @@ export interface UpsertAdminJobCardInput {
 
 export type InvoiceType = 'proforma' | 'tax_invoice';
 
+export type InvoiceSource = 'order' | 'direct_offline';
+
 export type InvoiceStatus = 'issued' | 'partially_paid' | 'paid' | 'cancelled';
 
 export interface InvoicePaymentEntry {
@@ -641,6 +643,7 @@ export interface AdminInvoiceRecord {
   id: string;
   invoiceNumber: string;
   type: InvoiceType;
+  source?: InvoiceSource;
   status: InvoiceStatus;
   orderId: string;
   orderNumber: string;
@@ -673,13 +676,43 @@ export interface AdminInvoiceRecord {
   updatedAtIso: string | null;
 }
 
+export interface CreateAdminDirectInvoiceItemInput {
+  productId?: string;
+  productCode?: string;
+  productName: string;
+  categoryName?: string;
+  customizationDetails?: string;
+  quantity: number;
+  unitPriceInr: number;
+}
+
+export interface CreateAdminInvoiceInitialPaymentInput {
+  amountInr: number;
+  mode: InvoicePaymentEntry['mode'];
+  reference?: string;
+  paidAtIso?: string;
+  note?: string;
+}
+
 export interface CreateAdminInvoiceInput {
-  orderId: string;
+  mode?: 'order' | 'direct';
+  orderId?: string;
+  sourceProformaInvoiceId?: string;
   type: InvoiceType;
+  customerName?: string;
+  organizationName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
   customerGstin?: string;
   billingAddress?: string;
+  items?: CreateAdminDirectInvoiceItemInput[];
+  discountPercent?: number;
+  freightAndPackingInr?: number;
+  gstPercent?: number;
+  issueDateIso?: string;
   dueDateIso?: string;
   notes?: string;
+  initialPayment?: CreateAdminInvoiceInitialPaymentInput;
 }
 
 export interface RecordAdminInvoicePaymentInput {

@@ -307,7 +307,7 @@ export function AdminHeader({
 
                   <div className="py-1">
                     <Link
-                      to="/account"
+                      to="/admin/profile"
                       role="menuitem"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#202735] dark:text-slate-200 hover:bg-[#FAF8F4] dark:hover:bg-slate-800 transition-colors"

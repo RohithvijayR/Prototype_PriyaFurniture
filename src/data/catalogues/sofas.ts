@@ -29,29 +29,68 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     id: 'sofas-pf-001',
     slug: 'sofas-pf-001',
     productCode: 'PF 001',
-    name: 'Cognac Classic Chesterfield 3-Seater Sofa — PF 001',
+    name: 'Classic Chesterfield 3-Seater Sofa — PF 001',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     featured: true,
     description:
-      'Classic cognac-tan leatherette 3-seater Chesterfield sofa featuring deep hand-pulled diamond button tufting across the rolled backrest and arms, individual boxed seat cushions, and antique brass nailhead trim.',
+      'Timeless 3-seater Chesterfield sofa handcrafted with deep diamond button tufting across the rolled backrest and scrolled arms, three boxed seat cushions, and optional antique brass or metallic nailhead trim. Shown across 7 real workshop upholstery colours.',
     images: [
       {
         url: '/assets/catalogue/sofas/pf-001.jpg',
-        alt: 'Priya Furniture PF 001 cognac-tan leatherette 3-seater Chesterfield sofa with diamond tufting and brass nailhead trim',
-        caption: 'PF 001 — Deep diamond-tufted Chesterfield 3-seater with rolled arms and brass stud detailing.',
+        alt: 'Priya Furniture PF 001 Classic Chesterfield 3-Seater Sofa in Cognac Tan leatherette',
+        caption: 'PF 001 — Cognac Tan leatherette with antique brass nailhead trim.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-007.jpg',
+        alt: 'Priya Furniture PF 001 Classic Chesterfield 3-Seater Sofa in Espresso Brown leatherette',
+        caption: 'PF 001 — Espresso Brown leatherette with silver nailhead trim.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-008.jpg',
+        alt: 'Priya Furniture PF 001 Classic Chesterfield 3-Seater Sofa in Jet Black leatherette',
+        caption: 'PF 001 — Jet Black leatherette with antique brass nailhead trim.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-009.jpg',
+        alt: 'Priya Furniture PF 001 Classic Chesterfield 3-Seater Sofa in Aqua Blue leatherette',
+        caption: 'PF 001 — Aqua Blue leatherette with brass nailhead arm borders.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-010.jpg',
+        alt: 'Priya Furniture PF 001 Classic Chesterfield 3-Seater Sofa in Deep Teal leatherette',
+        caption: 'PF 001 — Deep Teal leatherette with brass nailhead accents.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-011.jpg',
+        alt: 'Priya Furniture PF 001 Classic Chesterfield 3-Seater Sofa in Petrol Blue leatherette',
+        caption: 'PF 001 — Petrol Blue leatherette with clean piped scrolled arms.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-012.jpg',
+        alt: 'Priya Furniture PF 001 Classic Chesterfield 3-Seater Sofa in Wine Burgundy leatherette',
+        caption: 'PF 001 — Wine Burgundy leatherette with tufted lower apron.',
       },
     ],
+    colorVariants: [
+      { id: 'cognac-tan', name: 'Cognac Tan', swatchHex: '#B5652E', imageIndex: 0 },
+      { id: 'espresso-brown', name: 'Espresso Brown', swatchHex: '#3E2421', imageIndex: 1 },
+      { id: 'jet-black', name: 'Jet Black', swatchHex: '#1F2328', imageIndex: 2 },
+      { id: 'aqua-blue', name: 'Aqua Blue', swatchHex: '#3B8EA5', imageIndex: 3 },
+      { id: 'deep-teal', name: 'Deep Teal', swatchHex: '#0E7C7B', imageIndex: 4 },
+      { id: 'petrol-blue', name: 'Petrol Blue', swatchHex: '#155E75', imageIndex: 5 },
+      { id: 'wine-burgundy', name: 'Wine Burgundy', swatchHex: '#7A3042', imageIndex: 6 },
+    ],
     features: [
-      'Deep diamond button tufting across the backrest and scrolled arms',
-      'Individual high-density boxed 3-seat cushioning',
-      'Antique brass nailhead trim along the front arm facings',
-      'Heavy-duty kiln-dried hardwood internal frame built for commercial and residential use',
+      'Deep hand-pulled diamond button tufting across backrest and rolled arms',
+      'Three supportive high-density boxed seat cushions over a tufted lower rail',
+      'Available with antique brass nailheads, silver studs, or clean piped arm facings',
+      'Heavy-duty seasoned hardwood internal frame built for commercial and residential spaces',
     ],
     specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
+      { label: 'Seating Capacity', value: '3-Seater (1-Seater & 2-Seater on request)' },
       { label: 'Style', value: 'Classic Chesterfield · Rolled Arm' },
-      { label: 'Upholstery Shown', value: 'Cognac-Tan Leatherette with Brass Nailheads' },
+      { label: 'Shown Colour Options', value: '7 Leatherette Shades (Custom Shades Available)' },
     ],
     customisationOptions: SOFA_CUSTOMISATION_STANDARD,
     availabilityStatus: 'Available on Quotation',
@@ -61,7 +100,184 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     id: 'sofas-pf-002',
     slug: 'sofas-pf-002',
     productCode: 'PF 002',
-    name: 'Charcoal Velvet L-Shaped Sectional Lounger — PF 002',
+    name: 'Curved-Back Crystal-Button 3-Seater Lounge Sofa — PF 002',
+    categoryId: 'sofas',
+    categoryLabel: 'Sofas',
+    featured: true,
+    description:
+      'Signature commercial and residential 3-seater lounge sofa featuring a sweeping contoured backrest with six recessed crystal buttons, sculpted studded curved front arm panels, and a seamless bench seat. Preview 10 popular monochrome and two-tone finishes.',
+    images: [
+      {
+        url: '/assets/catalogue/sofas/pf-045.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Royal Blue with Beige arm panels',
+        caption: 'PF 002 — Royal Blue leatherette with curved beige arm panels.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-047.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Royal Blue and Black two-tone',
+        caption: 'PF 002 — Royal Blue woven fabric paired with black leatherette outer frame.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-049.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Peacock Teal and Charcoal two-tone',
+        caption: 'PF 002 — Peacock Teal and Charcoal two-tone fabric finish.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-050.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Navy Blue and Cream two-tone',
+        caption: 'PF 002 — Navy Blue and Cream two-tone fabric finish.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-051.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Chocolate Brown and Beige two-tone',
+        caption: 'PF 002 — Chocolate Brown and Beige two-tone fabric finish.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-052.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Royal Purple and Light Grey chenille',
+        caption: 'PF 002 — Royal Purple and Light Grey two-tone chenille finish.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-053.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Burnt Orange and Black two-tone',
+        caption: 'PF 002 — Burnt Orange and Black two-tone fabric with contrast side piping.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-054.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Dark Espresso leatherette',
+        caption: 'PF 002 — Dark Espresso monochrome executive leatherette.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-055.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Crimson Maroon leatherette',
+        caption: 'PF 002 — Crimson Maroon full leatherette finish.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-056.jpg',
+        alt: 'Priya Furniture PF 002 Curved-Back 3-Seater Sofa in Plum Wine leatherette',
+        caption: 'PF 002 — Plum Wine leatherette with studded curved arm panels.',
+      },
+    ],
+    colorVariants: [
+      { id: 'royal-blue-beige', name: 'Royal Blue & Beige', swatchHex: '#1E40AF', secondarySwatchHex: '#D6C3A5', imageIndex: 0 },
+      { id: 'royal-blue-black', name: 'Royal Blue & Black', swatchHex: '#1D4ED8', secondarySwatchHex: '#1F2328', imageIndex: 1 },
+      { id: 'peacock-teal-charcoal', name: 'Peacock Teal & Charcoal', swatchHex: '#0E7490', secondarySwatchHex: '#374151', imageIndex: 2 },
+      { id: 'navy-cream', name: 'Navy Blue & Cream', swatchHex: '#1E3A8A', secondarySwatchHex: '#E5DDD0', imageIndex: 3 },
+      { id: 'chocolate-beige', name: 'Chocolate Brown & Beige', swatchHex: '#4A2C2A', secondarySwatchHex: '#D9C3A3', imageIndex: 4 },
+      { id: 'purple-light-grey', name: 'Royal Purple & Light Grey', swatchHex: '#581C87', secondarySwatchHex: '#CBD5E1', imageIndex: 5 },
+      { id: 'burnt-orange-black', name: 'Burnt Orange & Black', swatchHex: '#C2592B', secondarySwatchHex: '#1F2328', imageIndex: 6 },
+      { id: 'dark-espresso', name: 'Dark Espresso', swatchHex: '#3B2621', imageIndex: 7 },
+      { id: 'crimson-maroon', name: 'Crimson Maroon', swatchHex: '#881337', imageIndex: 8 },
+      { id: 'plum-wine', name: 'Plum Wine', swatchHex: '#6B2141', imageIndex: 9 },
+    ],
+    features: [
+      'Contoured sweeping backrest detailed with six recessed crystal buttons',
+      'Sculpted studded curved front arm panels in matching or contrasting tones',
+      'Seamless full-width high-density bench cushion engineered for waiting lounges',
+      'Available in woven fabric, chenille, wipe-clean leatherette, or dual-material builds',
+    ],
+    specifications: [
+      { label: 'Seating Capacity', value: '3-Seater (Matching 1-Seater & 3+1+1 Available)' },
+      { label: 'Style', value: 'Curved-Back Crystal-Button Commercial Lounge' },
+      { label: 'Shown Colour Options', value: '10 Monochrome & Two-Tone Finishes' },
+    ],
+    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
+    availabilityStatus: 'Available on Quotation',
+    pricingLabel: 'Price on Quotation',
+  },
+  {
+    id: 'sofas-pf-003',
+    slug: 'sofas-pf-003',
+    productCode: 'PF 003',
+    name: 'Vertical Channel-Tufted Tuxedo 3-Seater Sofa — PF 003',
+    categoryId: 'sofas',
+    categoryLabel: 'Sofas',
+    featured: true,
+    description:
+      'Architectural tuxedo 3-seater sofa featuring level backrest and arm height, continuous vertical fluted channel tufting wrapping the interior perimeter, and a crisp single-bench seat cushion. Preview in Ivory and Ocean Blue textured leatherette.',
+    images: [
+      {
+        url: '/assets/catalogue/sofas/pf-005.jpg',
+        alt: 'Priya Furniture PF 003 Vertical Channel-Tufted Tuxedo 3-Seater Sofa in Ivory leatherette',
+        caption: 'PF 003 — Ivory matte leatherette tuxedo 3-seater with vertical inner channels.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-016.jpg',
+        alt: 'Priya Furniture PF 003 Vertical Channel-Tufted Tuxedo 3-Seater Sofa in Ocean Blue textured leatherette',
+        caption: 'PF 003 — Ocean Blue textured leatherette tuxedo 3-seater.',
+      },
+    ],
+    colorVariants: [
+      { id: 'ivory', name: 'Ivory Leatherette', swatchHex: '#EAE3D5', imageIndex: 0 },
+      { id: 'ocean-blue', name: 'Ocean Blue Leatherette', swatchHex: '#0E6B8A', imageIndex: 1 },
+    ],
+    features: [
+      'Tailored tuxedo silhouette with flush arm-to-back height',
+      'Continuous vertical fluted channel stitching across inner back and arm walls',
+      'Clean single-piece bench cushion ideal for reception lobbies and executive lounges',
+      'Commercial-grade wipe-clean leatherette upholstery',
+    ],
+    specifications: [
+      { label: 'Seating Capacity', value: '3-Seater' },
+      { label: 'Style', value: 'Modern Tuxedo · Vertical Channel-Tufted' },
+      { label: 'Shown Colour Options', value: 'Ivory & Ocean Blue Leatherette' },
+    ],
+    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
+    availabilityStatus: 'Available on Quotation',
+    pricingLabel: 'Price on Quotation',
+  },
+  {
+    id: 'sofas-pf-004',
+    slug: 'sofas-pf-004',
+    productCode: 'PF 004',
+    name: 'Modern Box-Arm Vertical Channel-Back 3-Seater Sofa — PF 004',
+    categoryId: 'sofas',
+    categoryLabel: 'Sofas',
+    featured: true,
+    description:
+      'Contemporary square-arm 3-seater sofa distinguished by plush vertical fluted channel-stitched backrest panels, slim tailored box arms maximizing seating width, and a clean bench cushion. Shown in Deep Teal Velvet, Dusty Rose Velvet, and Mocha Suede.',
+    images: [
+      {
+        url: '/assets/catalogue/sofas/pf-013.jpg',
+        alt: 'Priya Furniture PF 004 Box-Arm Vertical Channel-Back 3-Seater Sofa in Deep Teal Velvet',
+        caption: 'PF 004 — Deep Teal Velvet with elevated metallic corner legs.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-014.jpg',
+        alt: 'Priya Furniture PF 004 Box-Arm Vertical Channel-Back 3-Seater Sofa in Dusty Rose Velvet',
+        caption: 'PF 004 — Dusty Rose / Mauve Velvet finish for boutique interiors.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-015.jpg',
+        alt: 'Priya Furniture PF 004 Box-Arm Vertical Channel-Back 3-Seater Sofa in Mocha Caramel Suede',
+        caption: 'PF 004 — Warm Mocha Caramel Suede finish.',
+      },
+    ],
+    colorVariants: [
+      { id: 'deep-teal-velvet', name: 'Deep Teal Velvet', swatchHex: '#135D73', imageIndex: 0 },
+      { id: 'dusty-rose-velvet', name: 'Dusty Rose Velvet', swatchHex: '#9E5B6E', imageIndex: 1 },
+      { id: 'mocha-suede', name: 'Mocha Caramel Suede', swatchHex: '#8C6247', imageIndex: 2 },
+    ],
+    features: [
+      'Fine vertical fluted channel stitching across full backrest height',
+      'Crisp square box armrests offering sleek contemporary lines',
+      'Supportive single-piece bench seat built with high-resilience foam',
+      'Choice of lush velvet or brushed suede upholstery in custom shades',
+    ],
+    specifications: [
+      { label: 'Seating Capacity', value: '3-Seater' },
+      { label: 'Style', value: 'Modern Box-Arm · Vertical Channel Back' },
+      { label: 'Shown Colour Options', value: 'Deep Teal Velvet, Dusty Rose Velvet, Mocha Suede' },
+    ],
+    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
+    availabilityStatus: 'Available on Quotation',
+    pricingLabel: 'Price on Quotation',
+  },
+  {
+    id: 'sofas-pf-005',
+    slug: 'sofas-pf-005',
+    productCode: 'PF 005',
+    name: 'Charcoal Velvet L-Shaped Sectional Lounger — PF 005',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     featured: true,
@@ -70,8 +286,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-002.jpg',
-        alt: 'Priya Furniture PF 002 charcoal grey velvet L-shaped sectional lounger sofa with dimensions 101.5 in width and 60 in chaise depth',
-        caption: 'PF 002 — L-shaped velvet sectional lounger (101.5 in W × 60 in L chaise × 34 in D × 33 in H).',
+        alt: 'Priya Furniture PF 005 charcoal grey velvet L-shaped sectional lounger sofa with dimensions 101.5 in width and 60 in chaise depth',
+        caption: 'PF 005 — L-shaped velvet sectional lounger (101.5 in W × 60 in L chaise × 34 in D × 33 in H).',
       },
     ],
     features: [
@@ -91,42 +307,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-003',
-    slug: 'sofas-pf-003',
-    productCode: 'PF 003',
-    name: 'Royal Blue Velvet Quilted 3-Seater Sofa with Ottomans — PF 003',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    featured: true,
-    description:
-      'Contemporary royal blue velvet 3-seater lounge sofa detailed with diamond-quilted exterior side panels, gold contrast piping, horizontal seat channelling, three striped cushions, and two matching cube ottomans.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-003.jpg',
-        alt: 'Priya Furniture PF 003 royal blue velvet 3-seater sofa with diamond-quilted arms, gold piping, and two matching cube ottomans',
-        caption: 'PF 003 — Diamond-quilted royal blue velvet 3-seater paired with two cube ottomans.',
-      },
-    ],
-    features: [
-      'Diamond-quilted outer side panels with metallic gold piping',
-      'Vertical channel-stitched bench seat cushion for modern support',
-      'Supplied with three matching gold-striped throw cushions',
-      'Includes two coordinated upholstered cube ottoman poufs',
-    ],
-    specifications: [
-      { label: 'Configuration', value: '3-Seater Sofa + 2 Cube Ottomans' },
-      { label: 'Style', value: 'Contemporary Velvet · Quilted Exterior' },
-      { label: 'Upholstery Shown', value: 'Royal Blue Velvet with Gold Piping' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_SET,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-004',
-    slug: 'sofas-pf-004',
-    productCode: 'PF 004',
-    name: 'Teal Woven Pull-Out 3-Seater Sofa-cum-Bed — PF 004',
+    id: 'sofas-pf-006',
+    slug: 'sofas-pf-006',
+    productCode: 'PF 006',
+    name: 'Teal Woven Pull-Out 3-Seater Sofa-cum-Bed — PF 006',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     featured: true,
@@ -135,13 +319,13 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-004.jpg',
-        alt: 'Priya Furniture PF 004 teal woven-fabric 3-seater sofa-cum-bed in closed seating position',
-        caption: 'PF 004 — Closed 3-seater lounge configuration with striped back cushions.',
+        alt: 'Priya Furniture PF 006 teal woven-fabric 3-seater sofa-cum-bed in closed seating position',
+        caption: 'PF 006 — Closed 3-seater lounge configuration with striped back cushions.',
       },
       {
         url: '/assets/catalogue/sofas/pf-004-2.jpg',
-        alt: 'Priya Furniture PF 004 teal woven-fabric sofa-cum-bed with pull-out bed extended',
-        caption: 'PF 004 — Pull-out bed deck extended via integrated fabric pull handle.',
+        alt: 'Priya Furniture PF 006 teal woven-fabric sofa-cum-bed with pull-out bed extended',
+        caption: 'PF 006 — Pull-out bed deck extended via integrated fabric pull handle.',
       },
     ],
     features: [
@@ -160,62 +344,55 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-005',
-    slug: 'sofas-pf-005',
-    productCode: 'PF 005',
-    name: 'Ivory Channel-Tufted Tuxedo 3-Seater Sofa — PF 005',
+    id: 'sofas-pf-007',
+    slug: 'sofas-pf-007',
+    productCode: 'PF 007',
+    name: 'Royal Blue Velvet Quilted 3-Seater Sofa with Ottomans — PF 007',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
-    featured: true,
     description:
-      'Architectural ivory leatherette tuxedo 3-seater sofa with level back and arm height, continuous vertical channel tufting wrapping the inner perimeter, and a clean single-bench seat cushion.',
+      'Contemporary royal blue velvet 3-seater lounge sofa detailed with diamond-quilted exterior side panels, gold contrast piping, horizontal seat channelling, three striped cushions, and two matching cube ottomans.',
     images: [
       {
-        url: '/assets/catalogue/sofas/pf-005.jpg',
-        alt: 'Priya Furniture PF 005 ivory vertical channel-tufted tuxedo 3-seater sofa front view',
-        caption: 'PF 005 — Architectural tuxedo silhouette with vertical inner channel stitching.',
-      },
-      {
-        url: '/assets/catalogue/sofas/pf-005-2.jpg',
-        alt: 'Priya Furniture PF 005 ivory vertical channel-tufted tuxedo 3-seater sofa angled studio view',
-        caption: 'PF 005 — Side angle showing crisp box-profile outer panels and single bench seat.',
+        url: '/assets/catalogue/sofas/pf-003.jpg',
+        alt: 'Priya Furniture PF 007 royal blue velvet 3-seater sofa with diamond-quilted arms, gold piping, and two matching cube ottomans',
+        caption: 'PF 007 — Diamond-quilted royal blue velvet 3-seater paired with two cube ottomans.',
       },
     ],
     features: [
-      'Tailored tuxedo silhouette with equal-height backrest and armrests',
-      'Continuous vertical fluted channel tufting across interior back and arms',
-      'Clean single-piece bench cushion ideal for reception and waiting lounges',
-      'Wipe-clean commercial-grade matte leatherette upholstery',
+      'Diamond-quilted outer side panels with metallic gold piping',
+      'Channel-stitched bench seat cushion for modern support',
+      'Supplied with three matching gold-striped throw cushions',
+      'Includes two coordinated upholstered cube ottoman poufs',
     ],
     specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Modern Tuxedo · Vertical Channel-Tufted' },
-      { label: 'Upholstery Shown', value: 'Ivory / Off-White Leatherette' },
+      { label: 'Configuration', value: '3-Seater Sofa + 2 Cube Ottomans' },
+      { label: 'Style', value: 'Contemporary Velvet · Quilted Exterior' },
+      { label: 'Upholstery Shown', value: 'Royal Blue Velvet with Gold Piping' },
     ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
+    customisationOptions: SOFA_CUSTOMISATION_SET,
     availabilityStatus: 'Available on Quotation',
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-006',
-    slug: 'sofas-pf-006',
-    productCode: 'PF 006',
-    name: 'Espresso Modern Square-Arm 3+1 Sofa Set — PF 006',
+    id: 'sofas-pf-008',
+    slug: 'sofas-pf-008',
+    productCode: 'PF 008',
+    name: 'Espresso Modern Square-Arm 3+1 Sofa Set — PF 008',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
-    featured: true,
     description:
       'Clean-lined espresso brown 3+1 sofa set featuring tailored track arms, compact 28.5-inch depth ideal for offices, studios, and modern apartments, and elevated tapered block feet.',
     images: [
       {
         url: '/assets/catalogue/sofas/pf-006.jpg',
-        alt: 'Priya Furniture PF 006 espresso brown 3+1 modern square-arm sofa set with exact dimensions',
-        caption: 'PF 006 — 3-Seater (69 in W × 28.5 in D × 30 in H) and 1-Seater (30.5 in W × 28.5 in D × 30 in H).',
+        alt: 'Priya Furniture PF 008 espresso brown 3+1 modern square-arm sofa set with exact dimensions',
+        caption: 'PF 008 — 3-Seater (69 in W × 28.5 in D × 30 in H) and 1-Seater (30.5 in W × 28.5 in D × 30 in H).',
       },
     ],
     features: [
       'Matched 3-seater sofa and 1-seater armchair configuration',
-      'Space-efficient 28.5-inch depth tailored for commercial lounges and compact living rooms',
+      'Space-efficient 28.5-inch depth tailored for commercial lounges and compact rooms',
       'Crisp box-arm geometry with raised dark wood block legs',
       'Supplied with contrasting accent cushions',
     ],
@@ -230,98 +407,46 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-007',
-    slug: 'sofas-pf-007',
-    productCode: 'PF 007',
-    name: 'Espresso Brown Classic Chesterfield 3-Seater Sofa — PF 007',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Rich espresso dark-brown leatherette 3-seater Chesterfield sofa crafted with deep diamond button tufting, full rolled arms bordered by metallic stud trim, and three tailored seat cushions.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-007.jpg',
-        alt: 'Priya Furniture PF 007 espresso dark-brown leatherette 3-seater Chesterfield sofa with diamond tufting and silver nailheads',
-        caption: 'PF 007 — Deep espresso Chesterfield 3-seater with metallic nailhead detailing.',
-      },
-    ],
-    features: [
-      'Heritage diamond button-tufted interior backrest and arms',
-      'Metallic stud trim framing both scrolled armrests',
-      'Three supportive firm-density seat cushions with tufted front rail',
-      'Easy-maintenance executive leatherette upholstery',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Classic Chesterfield · Executive' },
-      { label: 'Upholstery Shown', value: 'Espresso Dark-Brown Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-008',
-    slug: 'sofas-pf-008',
-    productCode: 'PF 008',
-    name: 'Jet-Black Classic Chesterfield 3-Seater Sofa — PF 008',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Statement jet-black leatherette 3-seater Chesterfield sofa showcasing deep button-tufted diamond pleats, hand-applied antique brass nailhead borders, and low-profile comfort seating.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-008.jpg',
-        alt: 'Priya Furniture PF 008 jet-black leatherette 3-seater Chesterfield sofa with deep diamond tufting and brass nailheads',
-        caption: 'PF 008 — Jet-black leatherette Chesterfield accented with antique brass studs.',
-      },
-    ],
-    features: [
-      'Deep hand-pleated diamond tufting across backrest and rolled arms',
-      'Antique brass stud detailing along scrolled front arm profiles',
-      'Three evenly proportioned boxed seat cushions',
-      'Well-suited for executive cabins, hospitality lobbies, and studios',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Classic Chesterfield · Rolled Arm' },
-      { label: 'Upholstery Shown', value: 'Jet-Black Leatherette with Brass Nailheads' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
     id: 'sofas-pf-009',
     slug: 'sofas-pf-009',
     productCode: 'PF 009',
-    name: 'Aqua-Blue Classic Chesterfield 3-Seater Sofa — PF 009',
+    name: 'Plush Pillow-Arm 3-Seater Lounge Sofa — PF 009',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
-      'Vibrant aqua-blue leatherette 3-seater Chesterfield sofa combining traditional deep diamond tufting and brass nailhead trim with a bright contemporary palette for boutique lounges and modern living spaces.',
+      'Generously cushioned 3-seater lounge sofa built with three sculpted two-tier lumbar and upper backrest pillows, overstuffed rounded pillow armrests, studded curved front arm facings, and three domed seat cushions. Preview across 3 rich finishes.',
     images: [
       {
-        url: '/assets/catalogue/sofas/pf-009.jpg',
-        alt: 'Priya Furniture PF 009 aqua-blue leatherette 3-seater Chesterfield sofa front view',
-        caption: 'PF 009 — Front view highlighting diamond tufting and brass nailhead arm trim.',
+        url: '/assets/catalogue/sofas/pf-042.jpg',
+        alt: 'Priya Furniture PF 009 Plush Pillow-Arm 3-Seater Sofa in Wine Maroon leatherette',
+        caption: 'PF 009 — Wine Maroon leatherette with studded curved arm fronts.',
       },
       {
-        url: '/assets/catalogue/sofas/pf-009-2.jpg',
-        alt: 'Priya Furniture PF 009 aqua-blue leatherette 3-seater Chesterfield sofa angled view',
-        caption: 'PF 009 — Three-quarter angle showing sculpted rolled armrests and tufted base rail.',
+        url: '/assets/catalogue/sofas/pf-043.jpg',
+        alt: 'Priya Furniture PF 009 Plush Pillow-Arm 3-Seater Sofa in Deep Burgundy chenille fabric',
+        caption: 'PF 009 — Deep Burgundy chenille fabric with brass-studded arm panels.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-041.jpg',
+        alt: 'Priya Furniture PF 009 Plush Pillow-Arm 3-Seater Sofa in Cinnamon Brown leatherette',
+        caption: 'PF 009 — Cinnamon Brown matte leatherette finish.',
       },
     ],
+    colorVariants: [
+      { id: 'wine-maroon-leatherette', name: 'Wine Maroon Leatherette', swatchHex: '#6D2337', imageIndex: 0 },
+      { id: 'deep-burgundy-chenille', name: 'Deep Burgundy Chenille', swatchHex: '#4E1E28', imageIndex: 1 },
+      { id: 'cinnamon-brown-leatherette', name: 'Cinnamon Brown Leatherette', swatchHex: '#8E5346', imageIndex: 2 },
+    ],
     features: [
-      'Full diamond button tufting along inner back and scrolled armrests',
-      'Brass nailhead trim accentuating curved front arm profiles',
-      'Tufted lower front apron paired with three smooth boxed seat cushions',
-      'Durable, stain-resistant commercial leatherette finish',
+      'Ergonomic two-tier pillow backrest cradling both lumbar and shoulder zones',
+      'Generously overstuffed rounded pillow armrests for sink-in lounge comfort',
+      'Decorative curved front arm panels accented with brass studs',
+      'Available in supple leatherette or soft textured chenille upholstery',
     ],
     specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Classic Chesterfield · Boutique Lounge' },
-      { label: 'Upholstery Shown', value: 'Aqua-Blue Leatherette with Brass Studs' },
+      { label: 'Seating Capacity', value: '3-Seater (3+1+1 Set Available)' },
+      { label: 'Style', value: 'Plush Pillow-Arm · High-Comfort Lounge' },
+      { label: 'Shown Colour Options', value: 'Wine Maroon, Deep Burgundy Chenille, Cinnamon Brown' },
     ],
     customisationOptions: SOFA_CUSTOMISATION_STANDARD,
     availabilityStatus: 'Available on Quotation',
@@ -331,28 +456,37 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     id: 'sofas-pf-010',
     slug: 'sofas-pf-010',
     productCode: 'PF 010',
-    name: 'Teal Leatherette Classic Chesterfield 3-Seater Sofa — PF 010',
+    name: 'Modern Square-Arm Crystal-Button 3-Seater Sofa — PF 010',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
-      'Deep teal leatherette 3-seater Chesterfield sofa with sculpted scrolled armrests, antique brass nailhead borders, diamond-tufted backrest, and a clean upholstered bench base.',
+      'Tailored commercial-grade leatherette 3-seater square-arm sofa featuring a two-row vertical grid-tufted backrest accented with recessed crystal buttons along the centre seam. Shown in Crimson Red and Burgundy Wine.',
     images: [
       {
-        url: '/assets/catalogue/sofas/pf-010.jpg',
-        alt: 'Priya Furniture PF 010 teal leatherette 3-seater Chesterfield sofa with diamond tufting and brass nailheads',
-        caption: 'PF 010 — Deep teal Chesterfield sofa with rolled arms and brass stud accents.',
+        url: '/assets/catalogue/sofas/pf-030.jpg',
+        alt: 'Priya Furniture PF 010 Modern Square-Arm Crystal-Button 3-Seater Sofa in Crimson Red leatherette',
+        caption: 'PF 010 — Crimson Red leatherette with crystal-button grid backrest.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-029.jpg',
+        alt: 'Priya Furniture PF 010 Modern Square-Arm Crystal-Button 3-Seater Sofa in Burgundy Wine leatherette',
+        caption: 'PF 010 — Burgundy Wine leatherette with segmented 3-seat cushions.',
       },
     ],
+    colorVariants: [
+      { id: 'crimson-red', name: 'Crimson Red', swatchHex: '#C81E2B', imageIndex: 0 },
+      { id: 'burgundy-wine', name: 'Burgundy Wine', swatchHex: '#7D2944', imageIndex: 1 },
+    ],
     features: [
-      'Deep diamond button tufting across backrest and rolled arms',
-      'Brass nailhead stud borders along both front armrests',
-      'Supportive 3-cushion seat deck built with high-density foam',
-      'Hardwood frame reinforced for high-traffic reception seating',
+      'Structured vertical-grid backrest accented with centered crystal buttons',
+      'Crisp square track armrests engineered for offices, studios, and waiting rooms',
+      'High-density foam seating built for daily commercial traffic',
+      'Easy-clean stain-resistant leatherette upholstery',
     ],
     specifications: [
       { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Classic Chesterfield · Rolled Arm' },
-      { label: 'Upholstery Shown', value: 'Deep Teal Leatherette' },
+      { label: 'Style', value: 'Modern Square-Arm · Crystal-Button Back' },
+      { label: 'Shown Colour Options', value: 'Crimson Red & Burgundy Wine Leatherette' },
     ],
     customisationOptions: SOFA_CUSTOMISATION_STANDARD,
     availabilityStatus: 'Available on Quotation',
@@ -362,28 +496,37 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     id: 'sofas-pf-011',
     slug: 'sofas-pf-011',
     productCode: 'PF 011',
-    name: 'Petrol-Blue Classic Chesterfield 3-Seater Sofa — PF 011',
+    name: 'Minimalist Square-Arm Bench-Seat 3-Seater Sofa — PF 011',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
-      'Refined petrol-blue leatherette 3-seater Chesterfield sofa featuring tailored diamond button tufting, smooth piping along the rolled arm facings, and three plush seat cushions.',
+      'Streamlined minimalist 3-seater waiting and reception sofa with crisp square track arms, a clean uninterrupted backrest, and a firm single-bench seat cushion. Shown in Warm Beige Woven Fabric and Bright Mustard Yellow Leatherette.',
     images: [
       {
-        url: '/assets/catalogue/sofas/pf-011.jpg',
-        alt: 'Priya Furniture PF 011 petrol-blue leatherette 3-seater Chesterfield sofa with deep diamond tufting',
-        caption: 'PF 011 — Petrol-blue leatherette Chesterfield with clean piped scroll arms.',
+        url: '/assets/catalogue/sofas/pf-025.jpg',
+        alt: 'Priya Furniture PF 011 Minimalist Square-Arm 3-Seater Sofa in Warm Beige woven fabric',
+        caption: 'PF 011 — Warm Beige textured woven fabric finish.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-028.jpg',
+        alt: 'Priya Furniture PF 011 Minimalist Square-Arm 3-Seater Sofa in Mustard Yellow leatherette',
+        caption: 'PF 011 — Bright Mustard Yellow wipe-clean leatherette finish.',
       },
     ],
+    colorVariants: [
+      { id: 'warm-beige-fabric', name: 'Warm Beige Fabric', swatchHex: '#C8A67D', imageIndex: 0 },
+      { id: 'mustard-yellow-leatherette', name: 'Mustard Yellow Leatherette', swatchHex: '#E5C11A', imageIndex: 1 },
+    ],
     features: [
-      'Classic diamond-tufted backrest and inner arm wrap',
-      'Clean self-piped rolled arm faces without exposed studs',
-      'Three supportive boxed cushions over a tufted lower rail',
-      'Smooth matte leatherette easy to wipe clean',
+      'Clean architectural silhouette with zero visual clutter',
+      'Single-bench high-density seat maximizes seating flexibility in waiting lounges',
+      'Compact square track arms fit effortlessly into clinics, offices, and studios',
+      'Available in breathable woven fabric or wipe-clean commercial leatherette',
     ],
     specifications: [
       { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Classic Chesterfield · Clean Piped Arm' },
-      { label: 'Upholstery Shown', value: 'Petrol-Blue Leatherette' },
+      { label: 'Style', value: 'Minimalist Commercial · Bench Seat' },
+      { label: 'Shown Colour Options', value: 'Warm Beige Fabric & Mustard Yellow Leatherette' },
     ],
     customisationOptions: SOFA_CUSTOMISATION_STANDARD,
     availabilityStatus: 'Available on Quotation',
@@ -393,30 +536,39 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     id: 'sofas-pf-012',
     slug: 'sofas-pf-012',
     productCode: 'PF 012',
-    name: 'Wine-Burgundy Classic Chesterfield 3-Seater Sofa — PF 012',
+    name: 'Asymmetrical Velvet Chaise Lounge Diwan — PF 012',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
-      'Rich wine-burgundy leatherette 3-seater Chesterfield sofa with generous rolled arms, deep diamond button tufting across the interior frame, and a matching tufted lower front rail.',
+      'Graceful asymmetrical chaise lounge diwan designed with a sweeping scrolled high backrest on one end, a low studded side arm topped with a cylindrical bolster on the other, and a matching throw cushion. Shown in Smoked Grey and Two-Tone Emerald & Grey Velvet.',
     images: [
       {
-        url: '/assets/catalogue/sofas/pf-012.jpg',
-        alt: 'Priya Furniture PF 012 wine-burgundy leatherette 3-seater Chesterfield sofa with deep diamond tufting',
-        caption: 'PF 012 — Wine-burgundy Chesterfield 3-seater with deep button pleats.',
+        url: '/assets/catalogue/sofas/pf-038.jpg',
+        alt: 'Priya Furniture PF 012 Asymmetrical Velvet Chaise Lounge Diwan in Smoked Grey',
+        caption: 'PF 012 — Smoked Grey monochrome velvet chaise lounge diwan.',
+      },
+      {
+        url: '/assets/catalogue/sofas/pf-039.jpg',
+        alt: 'Priya Furniture PF 012 Asymmetrical Velvet Chaise Lounge Diwan in Emerald Green and Light Grey two-tone',
+        caption: 'PF 012 — Two-tone Emerald Green and Light Grey velvet chaise lounge diwan.',
       },
     ],
+    colorVariants: [
+      { id: 'smoked-grey', name: 'Smoked Grey Velvet', swatchHex: '#7C797B', imageIndex: 0 },
+      { id: 'emerald-light-grey', name: 'Emerald & Light Grey Velvet', swatchHex: '#057A4B', secondarySwatchHex: '#9CA3AF', imageIndex: 1 },
+    ],
     features: [
-      'Deep diamond button tufting across full backrest and rolled arms',
-      'Coordinated tufted lower front apron rail',
-      'Three high-resilience boxed seat cushions for lasting comfort',
-      'Rich hospitality-grade wine leatherette upholstery',
+      'Sweeping asymmetrical silhouette ideal for foyers, suites, and living rooms',
+      'Includes matching cylindrical side bolster and decorative accent pillow',
+      'Studded decorative front arm profiles over a solid hardwood frame',
+      'Available in monochrome or two-tone velvet colour combinations',
     ],
     specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Classic Chesterfield · Heritage Lounge' },
-      { label: 'Upholstery Shown', value: 'Wine-Burgundy Leatherette' },
+      { label: 'Type', value: 'Chaise Lounge / Diwan Sofa' },
+      { label: 'Style', value: 'Asymmetrical Scrolled Back with Bolster' },
+      { label: 'Shown Colour Options', value: 'Smoked Grey Velvet & Two-Tone Emerald / Grey Velvet' },
     ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
+    customisationOptions: SOFA_CUSTOMISATION_ACCENT,
     availabilityStatus: 'Available on Quotation',
     pricingLabel: 'Price on Quotation',
   },
@@ -424,131 +576,7 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     id: 'sofas-pf-013',
     slug: 'sofas-pf-013',
     productCode: 'PF 013',
-    name: 'Deep Teal Velvet Channel-Tufted 3-Seater Sofa — PF 013',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Modern deep teal velvet 3-seater lounge sofa showcasing plush vertical channel-tufted backrest panels, slim boxed track arms, three deep cushions, and elevated metallic legs.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-013.jpg',
-        alt: 'Priya Furniture PF 013 deep teal velvet 3-seater vertical channel-tufted sofa on metallic legs',
-        caption: 'PF 013 — Deep teal velvet channel-tufted 3-seater with raised legs.',
-      },
-    ],
-    features: [
-      'Soft vertical channel-tufted backrest for sculpted lumbar comfort',
-      'Slim architectural box armrests maximizing usable seating width',
-      'Elevated metallic legs for easy under-sofa cleaning',
-      'Plush velvet fabric with rich sheen',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Contemporary · Vertical Channel Back' },
-      { label: 'Upholstery Shown', value: 'Deep Teal Velvet' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-014',
-    slug: 'sofas-pf-014',
-    productCode: 'PF 014',
-    name: 'Dusty Rose Velvet Channel-Tufted 3-Seater Sofa — PF 014',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Boutique dusty rose-mauve velvet 3-seater sofa featuring finely stitched vertical channel backrest fluting, crisp straight arms, and a smooth single-bench seat cushion.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-014.jpg',
-        alt: 'Priya Furniture PF 014 dusty rose mauve velvet 3-seater vertical channel-tufted straight-arm sofa',
-        caption: 'PF 014 — Dusty rose velvet channel-back 3-seater designed for studios and reception lounges.',
-      },
-    ],
-    features: [
-      'Fine vertical fluted channel stitching along backrest',
-      'Minimalist straight box arms suited for boutique commercial interiors',
-      'Seamless bench seat cushion with supportive foam core',
-      'Soft-touch mauve velvet upholstery',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Boutique Modern · Channel-Tufted' },
-      { label: 'Upholstery Shown', value: 'Dusty Rose / Mauve Velvet' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-015',
-    slug: 'sofas-pf-015',
-    productCode: 'PF 015',
-    name: 'Mocha Suede Channel-Tufted 3-Seater Sofa — PF 015',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Warm mocha-caramel suede 3-seater sofa crafted with wide vertical channel-tufted backrest cushions, sturdy square armrests, and deep tailored seating.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-015.jpg',
-        alt: 'Priya Furniture PF 015 mocha caramel suede 3-seater vertical channel-tufted square-arm sofa',
-        caption: 'PF 015 — Mocha suede 3-seater with vertical channel backrest and square arms.',
-      },
-    ],
-    features: [
-      'Plush vertical channel-stitched backrest panels',
-      'Structured square armrests with clean corner tailoring',
-      'Warm neutral suede upholstery pairing effortlessly with wood tones',
-      'Reinforced hardwood internal frame for everyday durability',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Modern Square-Arm · Channel Back' },
-      { label: 'Upholstery Shown', value: 'Mocha / Caramel Suede Fabric' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-016',
-    slug: 'sofas-pf-016',
-    productCode: 'PF 016',
-    name: 'Ocean-Blue Leatherette Tuxedo Channel 3-Seater Sofa — PF 016',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Crisp ocean-blue textured leatherette tuxedo 3-seater sofa with level box arms, full-height vertical channel fluting along the interior walls, and a clean bench cushion.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-016.jpg',
-        alt: 'Priya Furniture PF 016 ocean-blue textured leatherette 3-seater vertical channel-tufted tuxedo sofa',
-        caption: 'PF 016 — Ocean-blue tuxedo 3-seater with vertical channel interior upholstery.',
-      },
-    ],
-    features: [
-      'Structured tuxedo silhouette with flush arm-to-back height',
-      'Vertical channel stitching wrapping interior back and arm walls',
-      'Single-piece firm bench seat ideal for waiting lounges and offices',
-      'Textured commercial leatherette that resists scuffs and spills',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Tuxedo · Vertical Channel-Tufted' },
-      { label: 'Upholstery Shown', value: 'Ocean-Blue Textured Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-017',
-    slug: 'sofas-pf-017',
-    productCode: 'PF 017',
-    name: 'Grey & Black Two-Tone Velvet Channel 3-Seater Sofa — PF 017',
+    name: 'Grey & Black Two-Tone Velvet Channel 3-Seater Sofa — PF 013',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -556,13 +584,13 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-017.jpg',
-        alt: 'Priya Furniture PF 017 light-grey and black two-tone velvet channel-tufted 3-seater sofa front view',
-        caption: 'PF 017 — Two-tone grey and black velvet 3-seater with vertical channel backrest.',
+        alt: 'Priya Furniture PF 013 light-grey and black two-tone velvet channel-tufted 3-seater sofa front view',
+        caption: 'PF 013 — Two-tone grey and black velvet 3-seater with vertical channel backrest.',
       },
       {
         url: '/assets/catalogue/sofas/pf-017-2.jpg',
-        alt: 'Priya Furniture PF 017 light-grey and black two-tone velvet channel-tufted sofa side angle showing ribbed armrests',
-        caption: 'PF 017 — Side profile highlighting ribbed black velvet exterior armrests.',
+        alt: 'Priya Furniture PF 013 light-grey and black two-tone velvet channel-tufted sofa side angle showing ribbed armrests',
+        caption: 'PF 013 — Side profile highlighting ribbed black velvet exterior armrests.',
       },
     ],
     features: [
@@ -581,25 +609,25 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-018',
-    slug: 'sofas-pf-018',
-    productCode: 'PF 018',
-    name: 'Emerald Velvet Channel-Back 3-Seater Sofa with Contrast Piping — PF 018',
+    id: 'sofas-pf-014',
+    slug: 'sofas-pf-014',
+    productCode: 'PF 014',
+    name: 'Emerald Velvet Channel-Back 3-Seater Sofa with Contrast Piping — PF 014',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
-      'Rich emerald green velvet 3-seater sofa distinguished by a fluted vertical channel backrest, grid-tufted seat deck, and tailored crimson-red contrast cord piping along the edges.',
+      'Rich emerald green velvet 3-seater sofa distinguished by a fluted vertical channel backrest, grid-tufted seat deck, sloped modern armrests, and tailored crimson-red contrast cord piping.',
     images: [
       {
         url: '/assets/catalogue/sofas/pf-018.jpg',
-        alt: 'Priya Furniture PF 018 emerald green velvet 3-seater channel-back sofa with red contrast piping and tufted seat',
-        caption: 'PF 018 — Emerald green velvet 3-seater accented with contrast piping and tufted seating.',
+        alt: 'Priya Furniture PF 014 emerald green velvet 3-seater channel-back sofa with red contrast piping and tufted seat',
+        caption: 'PF 014 — Emerald green velvet 3-seater accented with contrast piping and tufted seating.',
       },
     ],
     features: [
       'Vertical channel-tufted backrest with sculpted cushion crown',
       'Biscuit-tufted seat cushion for structured support',
-      'Contrasting red cord piping accentuating silhouette seams',
+      'Contrasting red cord piping accentuating sloped armrest seams',
       'Plush emerald velvet suited for boutique hospitality and feature lounges',
     ],
     specifications: [
@@ -612,10 +640,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-019',
-    slug: 'sofas-pf-019',
-    productCode: 'PF 019',
-    name: 'Pearl-Ivory Velvet Square-Arm 3-Seater Sofa on Gold Legs — PF 019',
+    id: 'sofas-pf-015',
+    slug: 'sofas-pf-015',
+    productCode: 'PF 015',
+    name: 'Pearl-Ivory Velvet Square-Arm 3-Seater Sofa on Gold Legs — PF 015',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -623,8 +651,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-019.jpg',
-        alt: 'Priya Furniture PF 019 pearl-ivory velvet 3-seater modern square-arm sofa on gold tapered legs',
-        caption: 'PF 019 — Pearl-ivory velvet 3-seater elevated on brushed gold metal legs.',
+        alt: 'Priya Furniture PF 015 pearl-ivory velvet 3-seater modern square-arm sofa on gold tapered legs',
+        caption: 'PF 015 — Pearl-ivory velvet 3-seater elevated on brushed gold metal legs.',
       },
     ],
     features: [
@@ -643,10 +671,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-020',
-    slug: 'sofas-pf-020',
-    productCode: 'PF 020',
-    name: 'Heather Grey Woven Deep-Cushion 3-Seater Sofa — PF 020',
+    id: 'sofas-pf-016',
+    slug: 'sofas-pf-016',
+    productCode: 'PF 016',
+    name: 'Heather Grey Woven Deep-Cushion 3-Seater Sofa — PF 016',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -654,8 +682,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-020.jpg',
-        alt: 'Priya Furniture PF 020 heather grey woven-fabric modern 3-seater deep-cushion square-arm sofa',
-        caption: 'PF 020 — Heather grey textured woven 3-seater with deep lounge cushions.',
+        alt: 'Priya Furniture PF 016 heather grey woven-fabric modern 3-seater deep-cushion square-arm sofa',
+        caption: 'PF 016 — Heather grey textured woven 3-seater with deep lounge cushions.',
       },
     ],
     features: [
@@ -674,10 +702,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-021',
-    slug: 'sofas-pf-021',
-    productCode: 'PF 021',
-    name: 'Solid-Wood X-Lattice Armrest 3-Seater Sofa — PF 021',
+    id: 'sofas-pf-017',
+    slug: 'sofas-pf-017',
+    productCode: 'PF 017',
+    name: 'Solid-Wood X-Lattice Armrest 3-Seater Sofa — PF 017',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -685,8 +713,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-021.jpg',
-        alt: 'Priya Furniture PF 021 solid-wood X-lattice armrest 3-seater sofa with teal-blue fabric cushions',
-        caption: 'PF 021 — Polished hardwood X-lattice frame sofa with teal upholstered cushions.',
+        alt: 'Priya Furniture PF 017 solid-wood X-lattice armrest 3-seater sofa with teal-blue fabric cushions',
+        caption: 'PF 017 — Polished hardwood X-lattice frame sofa with teal upholstered cushions.',
       },
     ],
     features: [
@@ -705,30 +733,30 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-022',
-    slug: 'sofas-pf-022',
-    productCode: 'PF 022',
-    name: 'Black Leatherette Diamond-Tufted Sofa with Walnut Wood Arms — PF 022',
+    id: 'sofas-pf-018',
+    slug: 'sofas-pf-018',
+    productCode: 'PF 018',
+    name: 'Black Leatherette Quilted 3-Seater Sofa with Walnut Wood Arms — PF 018',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
-      'Executive black leatherette 3-seater sofa pairing curved walnut-finish wooden armrests with a crystal-button diamond-tufted backrest and diamond-quilted seat cushioning.',
+      'Executive black leatherette 3-seater sofa pairing curved walnut-finish wooden armrests with a vertical-stitched upper headrest, crystal-button diamond-tufted lumbar band, and biscuit-quilted seat.',
     images: [
       {
         url: '/assets/catalogue/sofas/pf-022.jpg',
-        alt: 'Priya Furniture PF 022 black leatherette 3-seater sofa with walnut-finish wooden armrests and crystal-button diamond-tufted back',
-        caption: 'PF 022 — Black diamond-tufted leatherette 3-seater with polished wooden armrests.',
+        alt: 'Priya Furniture PF 018 black leatherette 3-seater sofa with walnut-finish wooden armrests and crystal-button diamond-tufted back',
+        caption: 'PF 018 — Black quilted leatherette 3-seater with polished walnut wooden armrests.',
       },
     ],
     features: [
-      'Diamond-tufted backrest embellished with sparkling crystal buttons',
-      'Quilted three-section seat deck for refined executive appeal',
-      'Contoured walnut-finish exposed wooden armrests',
+      'Diamond-tufted lumbar panel embellished with sparkling crystal buttons',
+      'Grid-quilted bench seat deck with cushioned upper headrest panels',
+      'Contoured walnut-finish exposed wooden armrests with padded arm tops',
       'Durable wipe-clean black leatherette suited for offices and lounges',
     ],
     specifications: [
       { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Armrests', value: 'Walnut-Finish Contoured Wood' },
+      { label: 'Armrests', value: 'Walnut-Finish Contoured Wood with Cushioned Pads' },
       { label: 'Upholstery Shown', value: 'Black Quilted Leatherette with Crystal Buttons' },
     ],
     customisationOptions: SOFA_CUSTOMISATION_STANDARD,
@@ -736,26 +764,26 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-023',
-    slug: 'sofas-pf-023',
-    productCode: 'PF 023',
-    name: 'Forest Green Diamond-Tufted Sofa with Mahogany Wood Arms — PF 023',
+    id: 'sofas-pf-019',
+    slug: 'sofas-pf-019',
+    productCode: 'PF 019',
+    name: 'Forest Green Diamond-Tufted Sofa with Mahogany Wood Arms — PF 019',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
-      'Classic forest green leatherette 3-seater sofa featuring sculpted mahogany-finish curved wooden armrests, a diamond button-tufted backrest, and supportive three-cushion seating.',
+      'Classic forest green leatherette 3-seater sofa featuring sculpted mahogany-finish curved wooden armrests, a full diamond button-tufted backrest, smooth bench seating, and buttoned lower front rail.',
     images: [
       {
         url: '/assets/catalogue/sofas/pf-023.jpg',
-        alt: 'Priya Furniture PF 023 forest green leatherette 3-seater diamond-tufted sofa with curved mahogany-finish wooden armrests',
-        caption: 'PF 023 — Forest green diamond-tufted leatherette 3-seater with mahogany wooden arms.',
+        alt: 'Priya Furniture PF 019 forest green leatherette 3-seater diamond-tufted sofa with curved mahogany-finish wooden armrests',
+        caption: 'PF 019 — Forest green diamond-tufted leatherette 3-seater with mahogany wooden arms.',
       },
     ],
     features: [
-      'Deep diamond button-tufted backrest in heritage forest green leatherette',
-      'Smoothly curved mahogany-polished hardwood armrests',
-      'Three supportive firm-density seat cushions',
-      'Timeless design suited for offices, clubs, and living rooms',
+      'Full diamond button-tufted backrest in heritage forest green leatherette',
+      'Smoothly curved mahogany-polished hardwood armrests with padded tops',
+      'Seamless supportive bench seat over a button-tufted lower apron',
+      'Timeless design suited for executive offices, clubs, and living rooms',
     ],
     specifications: [
       { label: 'Seating Capacity', value: '3-Seater' },
@@ -767,10 +795,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-024',
-    slug: 'sofas-pf-024',
-    productCode: 'PF 024',
-    name: 'Charcoal Velvet 3-Seater Sofa with Curved Wood Arms & Headrests — PF 024',
+    id: 'sofas-pf-020',
+    slug: 'sofas-pf-020',
+    productCode: 'PF 020',
+    name: 'Charcoal Velvet 3-Seater Sofa with Curved Wood Arms & Headrests — PF 020',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -778,8 +806,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-024.jpg',
-        alt: 'Priya Furniture PF 024 charcoal crushed-velvet 3-seater sofa with curved walnut wood armrests and three cylindrical headrests',
-        caption: 'PF 024 — Charcoal velvet high-back 3-seater with sculpted wooden arms and neck bolsters.',
+        alt: 'Priya Furniture PF 020 charcoal crushed-velvet 3-seater sofa with curved walnut wood armrests and three cylindrical headrests',
+        caption: 'PF 020 — Charcoal velvet high-back 3-seater with sculpted wooden arms and neck bolsters.',
       },
     ],
     features: [
@@ -798,41 +826,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-025',
-    slug: 'sofas-pf-025',
-    productCode: 'PF 025',
-    name: 'Warm Beige Minimalist Square-Arm 3-Seater Sofa — PF 025',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Clean contemporary warm beige 3-seater fabric sofa featuring minimalist square track armrests, a smooth single-piece backrest, and a streamlined bench seat cushion.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-025.jpg',
-        alt: 'Priya Furniture PF 025 warm beige minimalist square-arm 3-seater fabric sofa',
-        caption: 'PF 025 — Warm beige minimalist 3-seater with clean square track arms.',
-      },
-    ],
-    features: [
-      'Streamlined single-bench cushion and unified backrest silhouette',
-      'Crisp square track armrests for compact modern layouts',
-      'Soft textured warm beige woven upholstery',
-      'Ideal for modern reception areas, waiting lounges, and apartments',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Minimalist Square-Arm · Bench Seat' },
-      { label: 'Upholstery Shown', value: 'Warm Beige / Tan Textured Fabric' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-026',
-    slug: 'sofas-pf-026',
-    productCode: 'PF 026',
-    name: 'Terracotta Rust Box-Arm 3-Seater Fabric Sofa — PF 026',
+    id: 'sofas-pf-021',
+    slug: 'sofas-pf-021',
+    productCode: 'PF 021',
+    name: 'Terracotta Rust Box-Arm 3-Seater Fabric Sofa — PF 021',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -840,8 +837,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-026.jpg',
-        alt: 'Priya Furniture PF 026 terracotta rust-brown modern box-arm 3-seater fabric sofa',
-        caption: 'PF 026 — Terracotta woven fabric 3-seater with modern square box arms.',
+        alt: 'Priya Furniture PF 021 terracotta rust-brown modern box-arm 3-seater fabric sofa',
+        caption: 'PF 021 — Terracotta woven fabric 3-seater with modern square box arms.',
       },
     ],
     features: [
@@ -860,10 +857,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-027',
-    slug: 'sofas-pf-027',
-    productCode: 'PF 027',
-    name: 'Terracotta Suede Crystal-Button 3-Seater Box-Arm Sofa — PF 027',
+    id: 'sofas-pf-022',
+    slug: 'sofas-pf-022',
+    productCode: 'PF 022',
+    name: 'Terracotta Suede Crystal-Button 3-Seater Box-Arm Sofa — PF 022',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -871,12 +868,12 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-027.jpg',
-        alt: 'Priya Furniture PF 027 terracotta suede-velvet 3-seater box-arm sofa with crystal-button back cushions',
-        caption: 'PF 027 — Terracotta suede-velvet 3-seater with crystal-button tufted back cushions.',
+        alt: 'Priya Furniture PF 022 terracotta suede-velvet 3-seater box-arm sofa with crystal-button back cushions',
+        caption: 'PF 022 — Terracotta suede-velvet 3-seater with crystal-button tufted back cushions.',
       },
     ],
     features: [
-      'Three segmented backrest cushions accented with crystal buttons',
+      'Three segmented backrest cushions accented with twin crystal buttons each',
       'Plush suede-velvet upholstery with soft brushed texture',
       'Wide square armrests and generously proportioned seat depth',
       'High-density foam cushioning built to retain shape',
@@ -891,103 +888,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-028',
-    slug: 'sofas-pf-028',
-    productCode: 'PF 028',
-    name: 'Mustard Yellow Leatherette Minimalist 3-Seater Waiting Sofa — PF 028',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Vibrant mustard-yellow leatherette 3-seater reception sofa with crisp minimalist square armrests, easy-clean smooth upholstery, and firm commercial-grade seating.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-028.jpg',
-        alt: 'Priya Furniture PF 028 bright mustard yellow leatherette 3-seater minimalist square-arm waiting lounge sofa',
-        caption: 'PF 028 — Bright mustard-yellow minimalist 3-seater built for vibrant receptions and studios.',
-      },
-    ],
-    features: [
-      'Eye-catching bright yellow finish ideal for creative offices and clinics',
-      'Minimalist square-arm profile maximizing seating in compact footprints',
-      'Wipe-clean commercial leatherette resists daily wear',
-      'Firm supportive seating tailored for high-turnover waiting areas',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Minimalist Commercial Waiting Sofa' },
-      { label: 'Upholstery Shown', value: 'Bright Mustard Yellow Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-029',
-    slug: 'sofas-pf-029',
-    productCode: 'PF 029',
-    name: 'Burgundy Leatherette Vertical-Tufted Button-Back 3-Seater Sofa — PF 029',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Tailored burgundy-wine leatherette 3-seater box-arm sofa combining vertical stitched backrest channels with centered crystal button accents and three crisp boxed seat cushions.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-029.jpg',
-        alt: 'Priya Furniture PF 029 burgundy leatherette 3-seater square-arm sofa with vertical-tufted button back',
-        caption: 'PF 029 — Burgundy leatherette square-arm 3-seater with vertical button-tufted backrest.',
-      },
-    ],
-    features: [
-      'Vertical channel backrest highlighted with centered crystal buttons',
-      'Clean square box armrests with neat corner piping',
-      'Three supportive high-density leatherette seat cushions',
-      'Easy-clean hospitality-grade upholstery',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Modern Square-Arm · Vertical Button Tufting' },
-      { label: 'Upholstery Shown', value: 'Burgundy / Wine Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-030',
-    slug: 'sofas-pf-030',
-    productCode: 'PF 030',
-    name: 'Crimson Red Leatherette Grid-Tufted 3-Seater Sofa — PF 030',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Bold crimson-red leatherette 3-seater square-arm sofa featuring a structured square-grid backrest accented with crystal buttons and three smooth cushioned seats.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-030.jpg',
-        alt: 'Priya Furniture PF 030 crimson red leatherette 3-seater square-arm sofa with grid-tufted crystal-button back',
-        caption: 'PF 030 — Crimson-red leatherette 3-seater with square grid crystal-button backrest.',
-      },
-    ],
-    features: [
-      'Grid-tufted backrest accented with recessed crystal buttons',
-      'Crisp square track armrests for modern studio and lobby interiors',
-      'Three well-proportioned firm foam seat pads',
-      'Wipe-clean vibrant crimson leatherette finish',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Modern Square-Arm · Grid Crystal Back' },
-      { label: 'Upholstery Shown', value: 'Crimson Red Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-031',
-    slug: 'sofas-pf-031',
-    productCode: 'PF 031',
-    name: 'Red & White Contrast-Striped 3-Seater Lounge Sofa — PF 031',
+    id: 'sofas-pf-023',
+    slug: 'sofas-pf-023',
+    productCode: 'PF 023',
+    name: 'Red & White Contrast-Striped 3-Seater Lounge Sofa — PF 023',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -995,8 +899,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-031.jpg',
-        alt: 'Priya Furniture PF 031 red and white contrast-striped 3-seater fabric lounge sofa',
-        caption: 'PF 031 — High-contrast red and white striped 3-seater commercial lounge sofa.',
+        alt: 'Priya Furniture PF 023 red and white contrast-striped 3-seater fabric lounge sofa',
+        caption: 'PF 023 — High-contrast red and white striped 3-seater commercial lounge sofa.',
       },
     ],
     features: [
@@ -1015,10 +919,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-032',
-    slug: 'sofas-pf-032',
-    productCode: 'PF 032',
-    name: 'Chocolate Brown Plush 3+1+1 (5-Seater) Pillow-Arm Sofa Set — PF 032',
+    id: 'sofas-pf-024',
+    slug: 'sofas-pf-024',
+    productCode: 'PF 024',
+    name: 'Chocolate Brown Plush 3+1+1 (5-Seater) Pillow-Arm Sofa Set — PF 024',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -1026,8 +930,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-032.jpg',
-        alt: 'Priya Furniture PF 032 chocolate brown plush 3+1+1 5-seater pillow-arm sofa set',
-        caption: 'PF 032 — Plush 5-seater (3+1+1) pillow-arm sofa set in chocolate brown.',
+        alt: 'Priya Furniture PF 024 chocolate brown plush 3+1+1 5-seater pillow-arm sofa set',
+        caption: 'PF 024 — Plush 5-seater (3+1+1) pillow-arm sofa set in chocolate brown.',
       },
     ],
     features: [
@@ -1046,10 +950,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-033',
-    slug: 'sofas-pf-033',
-    productCode: 'PF 033',
-    name: 'Turquoise & Black Leatherette 3+1+1 (5-Seater) Sofa Set — PF 033',
+    id: 'sofas-pf-025',
+    slug: 'sofas-pf-025',
+    productCode: 'PF 025',
+    name: 'Turquoise & Black Leatherette 3+1+1 (5-Seater) Sofa Set — PF 025',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -1057,8 +961,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-033.jpg',
-        alt: 'Priya Furniture PF 033 turquoise and black leatherette 3+1+1 5-seater curved-back sofa set with crystal buttons',
-        caption: 'PF 033 — Coordinated 3+1+1 turquoise and black leatherette sofa set.',
+        alt: 'Priya Furniture PF 025 turquoise and black leatherette 3+1+1 5-seater curved-back sofa set with crystal buttons',
+        caption: 'PF 025 — Coordinated 3+1+1 turquoise and black leatherette sofa set.',
       },
     ],
     features: [
@@ -1077,10 +981,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-034',
-    slug: 'sofas-pf-034',
-    productCode: 'PF 034',
-    name: 'Taupe Suede 3+1 Sofa Set with Black Vertical Accents — PF 034',
+    id: 'sofas-pf-026',
+    slug: 'sofas-pf-026',
+    productCode: 'PF 026',
+    name: 'Taupe Suede 3+1 Sofa Set with Black Vertical Accents — PF 026',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -1088,8 +992,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-034.jpg',
-        alt: 'Priya Furniture PF 034 taupe mocha suede 3+1 sofa set with twin black vertical stripe accents',
-        caption: 'PF 034 — Taupe suede 3+1 set with crisp black vertical stripe detailing.',
+        alt: 'Priya Furniture PF 026 taupe mocha suede 3+1 sofa set with twin black vertical stripe accents',
+        caption: 'PF 026 — Taupe suede 3+1 set with crisp black vertical stripe detailing.',
       },
     ],
     features: [
@@ -1108,10 +1012,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-035',
-    slug: 'sofas-pf-035',
-    productCode: 'PF 035',
-    name: 'Ivory Bouclé Petal-Tufted Round Accent Chair & Ottoman — PF 035',
+    id: 'sofas-pf-027',
+    slug: 'sofas-pf-027',
+    productCode: 'PF 027',
+    name: 'Ivory Bouclé Petal-Tufted Round Accent Chair & Ottoman — PF 027',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -1119,8 +1023,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-035.jpg',
-        alt: 'Priya Furniture PF 035 ivory bouclé petal-tufted round accent lounge chair with matching ottoman pouf',
-        caption: 'PF 035 — Sculpted ivory bouclé petal-tufted lounge chair paired with round ottoman.',
+        alt: 'Priya Furniture PF 027 ivory bouclé petal-tufted round accent lounge chair with matching ottoman pouf',
+        caption: 'PF 027 — Sculpted ivory bouclé petal-tufted lounge chair paired with round ottoman.',
       },
     ],
     features: [
@@ -1139,10 +1043,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-036',
-    slug: 'sofas-pf-036',
-    productCode: 'PF 036',
-    name: 'Black Leatherette Plush High-Back Single Lounge Chair — PF 036',
+    id: 'sofas-pf-028',
+    slug: 'sofas-pf-028',
+    productCode: 'PF 028',
+    name: 'Black Leatherette Plush High-Back Single Lounge Chair — PF 028',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -1150,8 +1054,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-036.jpg',
-        alt: 'Priya Furniture PF 036 black leatherette plush high-back single-seater lounge chair',
-        caption: 'PF 036 — Plush high-back single-seater executive lounge chair (available singly or in pairs).',
+        alt: 'Priya Furniture PF 028 black leatherette plush high-back single-seater lounge chair',
+        caption: 'PF 028 — Plush high-back single-seater executive lounge chair (available singly or in pairs).',
       },
     ],
     features: [
@@ -1170,29 +1074,29 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-037',
-    slug: 'sofas-pf-037',
-    productCode: 'PF 037',
-    name: 'Teal Velvet Sculpted-Back Chaise Lounge Diwan — PF 037',
+    id: 'sofas-pf-029',
+    slug: 'sofas-pf-029',
+    productCode: 'PF 029',
+    name: 'Teal Velvet Sculpted-Back Rounded Chaise Lounge Diwan — PF 029',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
-      'Elegant teal textured-velvet chaise lounge diwan designed with a gracefully sweeping asymmetrical backrest, recessed tufted seat deck, and two matching throw cushions.',
+      'Elegant teal textured-velvet open-end rounded chaise lounge diwan designed with a gracefully sweeping asymmetrical backrest, full-length cushioned deck, and two matching throw cushions.',
     images: [
       {
         url: '/assets/catalogue/sofas/pf-037.jpg',
-        alt: 'Priya Furniture PF 037 teal textured-velvet sculpted-back chaise lounge diwan sofa with two cushions',
-        caption: 'PF 037 — Teal textured-velvet sculpted-back chaise lounge / diwan.',
+        alt: 'Priya Furniture PF 029 teal textured-velvet sculpted-back rounded chaise lounge diwan sofa with two cushions',
+        caption: 'PF 029 — Teal textured-velvet open-end rounded chaise lounge / diwan.',
       },
     ],
     features: [
-      'Gracefully contoured asymmetrical chaise backrest',
-      'Tufted full-length lounging deck with plush foam core',
+      'Open-end rounded chaise deck paired with sweeping sculpted backrest',
+      'Generously padded full-length lounging surface with corded edge piping',
       'Includes two coordinated decorative square cushions',
       'Ideal accent piece for master bedrooms, reception foyers, and boutique suites',
     ],
     specifications: [
-      { label: 'Type', value: 'Chaise Lounge / Diwan Sofa' },
+      { label: 'Type', value: 'Open-End Rounded Chaise Lounge / Diwan' },
       { label: 'Style', value: 'Asymmetrical Sculpted Back' },
       { label: 'Upholstery Shown', value: 'Teal Textured Velvet' },
     ],
@@ -1201,72 +1105,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-038',
-    slug: 'sofas-pf-038',
-    productCode: 'PF 038',
-    name: 'Smoked Grey Velvet Asymmetrical Chaise Lounge Diwan — PF 038',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Contemporary smoked grey velvet chaise lounge diwan with an architectural angled high backrest, rolled side bolster cushion, and tailored full-length seat deck.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-038.jpg',
-        alt: 'Priya Furniture PF 038 smoked grey velvet asymmetrical chaise lounge diwan sofa with bolster arm',
-        caption: 'PF 038 — Smoked grey velvet chaise lounge diwan with matching cylindrical bolster.',
-      },
-    ],
-    features: [
-      'Clean-lined modern asymmetrical backrest silhouette',
-      'Includes coordinated cylindrical bolster pillow for reclining support',
-      'Soft smoked grey velvet upholstery suited for neutral modern interiors',
-      'Sturdy timber chassis with discreet low legs',
-    ],
-    specifications: [
-      { label: 'Type', value: 'Chaise Lounge / Diwan Sofa' },
-      { label: 'Style', value: 'Modern Asymmetrical with Bolster' },
-      { label: 'Upholstery Shown', value: 'Smoked Grey Velvet' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_ACCENT,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-039',
-    slug: 'sofas-pf-039',
-    productCode: 'PF 039',
-    name: 'Emerald & Grey Two-Tone Velvet Chaise Lounge Diwan — PF 039',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Two-tone chaise lounge diwan pairing an emerald green velvet tapered backrest and base trim with a light silver-grey seat cushion, cylindrical bolster, and coordinated two-tone pillow.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-039.jpg',
-        alt: 'Priya Furniture PF 039 emerald green and light-grey velvet asymmetrical chaise lounge diwan with bolster',
-        caption: 'PF 039 — Two-tone emerald and light-grey velvet chaise lounge diwan.',
-      },
-    ],
-    features: [
-      'Refined emerald green and light-grey two-tone velvet colour blocking',
-      'Sweeping asymmetrical backrest with supportive foam padding',
-      'Supplied with matching bolster roll and two-tone square accent pillow',
-      'Crafted for living rooms, boutique lounges, and luxury suites',
-    ],
-    specifications: [
-      { label: 'Type', value: 'Chaise Lounge / Diwan Sofa' },
-      { label: 'Style', value: 'Two-Tone Contemporary Diwan' },
-      { label: 'Upholstery Shown', value: 'Emerald Green & Light-Grey Velvet' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_ACCENT,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-040',
-    slug: 'sofas-pf-040',
-    productCode: 'PF 040',
-    name: 'Warm Taupe Suede Plush High-Back 3-Seater Lounge Sofa — PF 040',
+    id: 'sofas-pf-030',
+    slug: 'sofas-pf-030',
+    productCode: 'PF 030',
+    name: 'Warm Taupe Suede Plush High-Back 3-Seater Lounge Sofa — PF 030',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -1274,8 +1116,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-040.jpg',
-        alt: 'Priya Furniture PF 040 warm taupe suede 3-seater plush high-back lounge sofa with gold headrest accents',
-        caption: 'PF 040 — Plush warm taupe suede high-back 3-seater with subtle gold trim accents.',
+        alt: 'Priya Furniture PF 030 warm taupe suede 3-seater plush high-back lounge sofa with gold headrest accents',
+        caption: 'PF 030 — Plush warm taupe suede high-back 3-seater with subtle gold trim accents.',
       },
     ],
     features: [
@@ -1294,103 +1136,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-041',
-    slug: 'sofas-pf-041',
-    productCode: 'PF 041',
-    name: 'Cinnamon-Brown Leatherette Plush Pillow-Back 3-Seater Sofa — PF 041',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Inviting cinnamon-brown leatherette 3-seater sofa featuring generously overstuffed pillow-style backrests, cushioned rolled arms, and soft triple-seat pads for relaxed lounge seating.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-041.jpg',
-        alt: 'Priya Furniture PF 041 cinnamon-brown leatherette plush pillow-back 3-seater sofa',
-        caption: 'PF 041 — Plush cinnamon-brown leatherette 3-seater with soft pillow backrests.',
-      },
-    ],
-    features: [
-      'Overstuffed pillow-style back cushions for relaxed lumbar support',
-      'Thickly padded curved armrests built for lounging comfort',
-      'Warm cinnamon-brown leatherette that wipes clean easily',
-      'Reinforced hardwood internal construction',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Plush Pillow-Back · Family & Lounge' },
-      { label: 'Upholstery Shown', value: 'Cinnamon-Brown Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-042',
-    slug: 'sofas-pf-042',
-    productCode: 'PF 042',
-    name: 'Wine-Maroon Leatherette Plush Roll-Arm 3-Seater Sofa — PF 042',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Plush wine-maroon leatherette 3-seater sofa combining soft segmented high-back cushioning with full rounded armrests trimmed by decorative curved studded arm facings.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-042.jpg',
-        alt: 'Priya Furniture PF 042 wine-maroon leatherette plush 3-seater roll-arm sofa with studded curved arm fronts',
-        caption: 'PF 042 — Wine-maroon plush 3-seater with sculpted studded arm facings.',
-      },
-    ],
-    features: [
-      'Soft segmented backrest cushions providing tailored upper-back comfort',
-      'Generous padded roll arms accented with decorative studded front panels',
-      'Deep three-seater cushioning suited for homes and hospitality waiting lounges',
-      'Durable, wipe-clean wine-maroon leatherette',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Plush Roll-Arm · Studded Facing' },
-      { label: 'Upholstery Shown', value: 'Wine-Maroon Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-043',
-    slug: 'sofas-pf-043',
-    productCode: 'PF 043',
-    name: 'Deep Burgundy Chenille Plush Pillow-Arm 3-Seater Sofa — PF 043',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Rich deep burgundy chenille fabric 3-seater sofa designed with cushioned pillow-style armrests, decorative studded front arm appliques, and soft sculpted three-section seating.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-043.jpg',
-        alt: 'Priya Furniture PF 043 deep burgundy chenille plush 3-seater pillow-arm sofa with studded front arm panels',
-        caption: 'PF 043 — Deep burgundy chenille 3-seater with plush pillow arms and stud accents.',
-      },
-    ],
-    features: [
-      'Plush chenille upholstery in rich deep burgundy tone',
-      'Overstuffed curved pillow armrests with studded front panels',
-      'Three supportive high-resilience foam seat cushions',
-      'Engineered on a seasoned timber chassis for long-term durability',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Plush Pillow-Arm · Classic Comfort' },
-      { label: 'Upholstery Shown', value: 'Deep Burgundy Chenille Fabric' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-044',
-    slug: 'sofas-pf-044',
-    productCode: 'PF 044',
-    name: 'Turquoise & Patterned-Grey Scroll-Arm 3-Seater Sofa — PF 044',
+    id: 'sofas-pf-031',
+    slug: 'sofas-pf-031',
+    productCode: 'PF 031',
+    name: 'Turquoise & Patterned-Grey Scroll-Arm 3-Seater Sofa — PF 031',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -1398,8 +1147,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-044.jpg',
-        alt: 'Priya Furniture PF 044 turquoise and patterned-grey two-tone fabric 3-seater scroll-arm sofa',
-        caption: 'PF 044 — Two-tone turquoise and patterned-grey scroll-arm 3-seater sofa.',
+        alt: 'Priya Furniture PF 031 turquoise and patterned-grey two-tone fabric 3-seater scroll-arm sofa',
+        caption: 'PF 031 — Two-tone turquoise and patterned-grey scroll-arm 3-seater sofa.',
       },
     ],
     features: [
@@ -1418,103 +1167,10 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     pricingLabel: 'Price on Quotation',
   },
   {
-    id: 'sofas-pf-045',
-    slug: 'sofas-pf-045',
-    productCode: 'PF 045',
-    name: 'Royal Blue Leatherette Curved-Back 3-Seater Sofa — PF 045',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Commercial-grade royal blue leatherette 3-seater sofa featuring a contoured curved backrest accented with six crystal buttons and contrasting beige curved front arm panels.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-045.jpg',
-        alt: 'Priya Furniture PF 045 royal blue leatherette 3-seater curved-back sofa with crystal buttons and curved beige arm panels',
-        caption: 'PF 045 — Royal blue curved-back 3-seater with six crystal buttons and beige side panels.',
-      },
-    ],
-    features: [
-      'Contoured sweeping backrest detailed with six recessed crystal buttons',
-      'Contrasting cream-beige sculpted front arm panels with metallic studs',
-      'Seamless full-width high-density bench seat cushion',
-      'Wipe-clean commercial leatherette ideal for waiting lounges and receptions',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Curved-Back Crystal-Button Lounge' },
-      { label: 'Upholstery Shown', value: 'Royal Blue Leatherette with Beige Accents' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-046',
-    slug: 'sofas-pf-046',
-    productCode: 'PF 046',
-    name: 'Royal Blue & Black Two-Tone Fabric Curved-Back 3-Seater Sofa — PF 046',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Two-tone royal blue and jet-black woven fabric 3-seater sofa designed with a sculpted curved backrest, six horizontal crystal-button pleats, and matching royal blue studded arm panels.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-046.jpg',
-        alt: 'Priya Furniture PF 046 royal blue and black two-tone fabric 3-seater curved-back sofa with six crystal buttons',
-        caption: 'PF 046 — Royal blue and black two-tone curved-back 3-seater fabric sofa.',
-      },
-    ],
-    features: [
-      'Bold two-tone royal blue seating framed by charcoal-black outer shell',
-      'Six-button stitched horizontal accent line across curved backrest',
-      'Sculpted contrast side panels on front armrest faces',
-      'Durable woven fabric crafted for commercial and residential lounges',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Two-Tone Curved-Back Lounge' },
-      { label: 'Upholstery Shown', value: 'Royal Blue & Black Woven Fabric' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-047',
-    slug: 'sofas-pf-047',
-    productCode: 'PF 047',
-    name: 'Royal Blue Fabric & Black Leatherette Curved-Back 3-Seater Sofa — PF 047',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Dual-material 3-seater lounge sofa pairing breathable royal blue textured fabric seating and crystal-tufted backrest with a wipe-clean black leatherette exterior frame and plinth.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-047.jpg',
-        alt: 'Priya Furniture PF 047 royal blue fabric and black leatherette two-tone 3-seater curved-back sofa with crystal buttons',
-        caption: 'PF 047 — Dual-material royal blue fabric and black leatherette 3-seater.',
-      },
-    ],
-    features: [
-      'Breathable woven fabric seat and backrest paired with easy-clean leatherette base',
-      'Curved wing-back crown accented with recessed crystal buttons',
-      'Studded royal blue curved panels along armrest fronts',
-      'Engineered for high-traffic reception and waiting rooms',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Dual-Material Curved-Back Commercial' },
-      { label: 'Upholstery Shown', value: 'Royal Blue Fabric & Black Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-048',
-    slug: 'sofas-pf-048',
-    productCode: 'PF 048',
-    name: 'Royal Blue & Black Striped-Back 3-Seater Sofa — PF 048',
+    id: 'sofas-pf-032',
+    slug: 'sofas-pf-032',
+    productCode: 'PF 032',
+    name: 'Royal Blue & Black Striped-Back 3-Seater Sofa — PF 032',
     categoryId: 'sofas',
     categoryLabel: 'Sofas',
     description:
@@ -1522,8 +1178,8 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
     images: [
       {
         url: '/assets/catalogue/sofas/pf-048.jpg',
-        alt: 'Priya Furniture PF 048 royal blue and black two-tone 3-seater sofa with vertical backrest stripes and diamond base accents',
-        caption: 'PF 048 — Royal blue and black 3-seater with vertical stripe inlays and diamond base motifs.',
+        alt: 'Priya Furniture PF 032 royal blue and black two-tone 3-seater sofa with vertical backrest stripes and diamond base accents',
+        caption: 'PF 032 — Royal blue and black 3-seater with vertical stripe inlays and diamond base motifs.',
       },
     ],
     features: [
@@ -1536,254 +1192,6 @@ export const SOFA_PRODUCTS: CatalogueProduct[] = [
       { label: 'Seating Capacity', value: '3-Seater' },
       { label: 'Style', value: 'Two-Tone Striped-Back Lounge' },
       { label: 'Upholstery Shown', value: 'Royal Blue & Black Fabric' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-049',
-    slug: 'sofas-pf-049',
-    productCode: 'PF 049',
-    name: 'Peacock-Teal & Charcoal Two-Tone Curved-Back 3-Seater Sofa — PF 049',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Contemporary peacock-teal and charcoal two-tone fabric 3-seater sofa crafted with a contoured curved backrest, six crystal-button accents, and matching curved teal armrest trims.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-049.jpg',
-        alt: 'Priya Furniture PF 049 peacock-teal and charcoal two-tone fabric 3-seater curved-back sofa with crystal buttons',
-        caption: 'PF 049 — Peacock-teal and charcoal two-tone curved-back 3-seater sofa.',
-      },
-    ],
-    features: [
-      'Rich peacock-teal seat and backrest set against a charcoal grey frame',
-      'Contoured curved upper backrest with six sparkling crystal buttons',
-      'Decorative studded teal panels accenting front armrests',
-      'Firm commercial foam seating built for daily client traffic',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Two-Tone Curved-Back Lounge' },
-      { label: 'Upholstery Shown', value: 'Peacock-Teal & Charcoal Fabric' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-050',
-    slug: 'sofas-pf-050',
-    productCode: 'PF 050',
-    name: 'Navy Blue & Cream Two-Tone Curved-Back 3-Seater Sofa — PF 050',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Refined navy blue and cream-ivory two-tone fabric 3-seater sofa featuring a sculpted crystal-button backrest, padded curved armrests, and contrasting navy side appliques.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-050.jpg',
-        alt: 'Priya Furniture PF 050 navy blue and cream two-tone fabric 3-seater curved-back sofa with crystal buttons',
-        caption: 'PF 050 — Navy blue and cream two-tone 3-seater with crystal-button curved backrest.',
-      },
-    ],
-    features: [
-      'Classic navy blue and cream-ivory two-tone colour scheme',
-      'Curved backrest stitched with six recessed crystal buttons',
-      'Contrasting studded navy arm panels over cream side frames',
-      'Supportive single-bench seat cushion over solid wood chassis',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Two-Tone Curved-Back Lounge' },
-      { label: 'Upholstery Shown', value: 'Navy Blue & Cream Woven Fabric' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-051',
-    slug: 'sofas-pf-051',
-    productCode: 'PF 051',
-    name: 'Chocolate Brown & Beige Two-Tone Curved-Back 3-Seater Sofa — PF 051',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Warm chocolate brown and beige two-tone woven fabric 3-seater sofa featuring a gently curved crystal-tufted backrest, cushioned armrests, and contrasting brown side panels.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-051.jpg',
-        alt: 'Priya Furniture PF 051 chocolate brown and beige two-tone fabric 3-seater curved-back sofa with crystal buttons',
-        caption: 'PF 051 — Chocolate brown and warm beige two-tone curved-back 3-seater.',
-      },
-    ],
-    features: [
-      'Warm earth-toned chocolate brown and beige fabric combination',
-      'Curved backrest embellished with six crystal button details',
-      'Contrasting curved arm appliques with stud accents',
-      'Built for long-lasting comfort in living rooms and receptions',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Two-Tone Curved-Back Lounge' },
-      { label: 'Upholstery Shown', value: 'Chocolate Brown & Beige Fabric' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-052',
-    slug: 'sofas-pf-052',
-    productCode: 'PF 052',
-    name: 'Royal Purple & Light-Grey Chenille Curved-Back 3-Seater Sofa — PF 052',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Vibrant royal purple and light-grey two-tone chenille 3-seater sofa showcasing a sweeping crystal-button backrest, plush bench seat, and sculpted purple front arm panels.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-052.jpg',
-        alt: 'Priya Furniture PF 052 royal purple and light-grey two-tone chenille 3-seater curved-back sofa with crystal buttons',
-        caption: 'PF 052 — Royal purple and light-grey chenille curved-back 3-seater sofa.',
-      },
-    ],
-    features: [
-      'Rich royal purple seating contrasted against a soft light-grey frame',
-      'Curved backrest detailed with six sparkling crystal buttons',
-      'Soft tactile chenille upholstery suited for boutique lounges and homes',
-      'Reinforced wooden base engineered for daily commercial use',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Two-Tone Curved-Back Chenille' },
-      { label: 'Upholstery Shown', value: 'Royal Purple & Light-Grey Chenille' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-053',
-    slug: 'sofas-pf-053',
-    productCode: 'PF 053',
-    name: 'Burnt-Orange & Black Two-Tone Curved-Back 3-Seater Sofa — PF 053',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Warm burnt-orange and jet-black two-tone 3-seater lounge sofa featuring a curved six-button backrest, crisp orange piping tracing the black side shell, and studded curved arm trims.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-053.jpg',
-        alt: 'Priya Furniture PF 053 burnt-orange and black two-tone 3-seater curved-back sofa with crystal buttons',
-        caption: 'PF 053 — Burnt-orange and black two-tone curved-back 3-seater with contrast side piping.',
-      },
-    ],
-    features: [
-      'Striking burnt-orange and black two-tone textured fabric finish',
-      'Tailored burnt-orange accent piping tracing the exterior arm profile',
-      'Contoured curved backrest with six recessed crystal buttons',
-      'Supportive full-width bench cushion on reinforced timber base',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Two-Tone Curved-Back with Contrast Piping' },
-      { label: 'Upholstery Shown', value: 'Burnt-Orange & Black Textured Fabric' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-054',
-    slug: 'sofas-pf-054',
-    productCode: 'PF 054',
-    name: 'Dark Espresso Leatherette Curved-Back 3-Seater Sofa — PF 054',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Executive dark espresso brown leatherette 3-seater sofa featuring a sweeping crystal-tufted backrest, studded curved arm panels, and low-maintenance full leatherette upholstery.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-054.jpg',
-        alt: 'Priya Furniture PF 054 dark espresso brown leatherette 3-seater curved-back sofa with crystal buttons and studded side panels',
-        caption: 'PF 054 — Executive dark espresso leatherette curved-back 3-seater.',
-      },
-    ],
-    features: [
-      'Monochrome dark espresso leatherette for classic office and lobby appeal',
-      'Sweeping curved backrest accented with six crystal buttons',
-      'Decorative curved arm panels bordered with metallic studs',
-      'Wipe-clean commercial upholstery with firm supportive seating',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Executive Curved-Back Commercial' },
-      { label: 'Upholstery Shown', value: 'Dark Espresso Brown Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-055',
-    slug: 'sofas-pf-055',
-    productCode: 'PF 055',
-    name: 'Crimson Maroon Leatherette Curved-Back 3-Seater Sofa — PF 055',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Rich crimson-maroon leatherette 3-seater curved-back sofa accented with recessed crystal buttons across the contoured upper back and tailored rounded armrests.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-055.jpg',
-        alt: 'Priya Furniture PF 055 crimson maroon leatherette 3-seater curved-back sofa with crystal buttons',
-        caption: 'PF 055 — Crimson-maroon leatherette curved-back 3-seater lounge sofa.',
-      },
-    ],
-    features: [
-      'Rich crimson-maroon finish adding warmth to hospitality and reception spaces',
-      'Contoured curved backrest with six recessed crystal button accents',
-      'Padded curved armrests and generous 3-person bench deck',
-      'Durable commercial-grade wipe-clean leatherette',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Curved-Back Crystal-Button Lounge' },
-      { label: 'Upholstery Shown', value: 'Crimson Maroon Leatherette' },
-    ],
-    customisationOptions: SOFA_CUSTOMISATION_STANDARD,
-    availabilityStatus: 'Available on Quotation',
-    pricingLabel: 'Price on Quotation',
-  },
-  {
-    id: 'sofas-pf-056',
-    slug: 'sofas-pf-056',
-    productCode: 'PF 056',
-    name: 'Plum-Wine Leatherette Curved-Back 3-Seater Sofa — PF 056',
-    categoryId: 'sofas',
-    categoryLabel: 'Sofas',
-    description:
-      'Deep plum-wine leatherette 3-seater curved-back sofa crafted with six crystal-button backrest tufts, decorative studded curved side panels, and durable high-density foam seating.',
-    images: [
-      {
-        url: '/assets/catalogue/sofas/pf-056.jpg',
-        alt: 'Priya Furniture PF 056 plum-wine leatherette 3-seater curved-back sofa with crystal buttons and studded curved arm panels',
-        caption: 'PF 056 — Plum-wine leatherette curved-back 3-seater with studded arm trims.',
-      },
-    ],
-    features: [
-      'Distinctive plum-wine leatherette upholstery with subtle sheen',
-      'Curved backrest accented with six stitched crystal buttons',
-      'Sculpted studded front arm panels for polished finishing detail',
-      'Built on seasoned hardwood frames for high-traffic lounge reliability',
-    ],
-    specifications: [
-      { label: 'Seating Capacity', value: '3-Seater' },
-      { label: 'Style', value: 'Curved-Back Crystal-Button Commercial' },
-      { label: 'Upholstery Shown', value: 'Plum-Wine Leatherette' },
     ],
     customisationOptions: SOFA_CUSTOMISATION_STANDARD,
     availabilityStatus: 'Available on Quotation',

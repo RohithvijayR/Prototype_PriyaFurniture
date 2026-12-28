@@ -16,6 +16,14 @@ export interface ProductSpecification {
   value: string;
 }
 
+export interface ProductColorVariant {
+  id: string;
+  name: string;
+  swatchHex: string;
+  secondarySwatchHex?: string;
+  imageIndex: number;
+}
+
 export interface CatalogueCategory {
   id: CategoryId;
   name: string;
@@ -38,6 +46,7 @@ export interface CatalogueProduct {
   featured?: boolean;
   description: string;
   images: ProductImage[];
+  colorVariants?: ProductColorVariant[];
   features: string[];
   specifications?: ProductSpecification[];
   customisationOptions?: string[];

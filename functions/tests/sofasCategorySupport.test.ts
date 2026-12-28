@@ -49,21 +49,21 @@ test('Backend category registry includes sofas and preserves all four existing c
   ]);
 });
 
-test('Preserves all 59 baseline salon products untouched and includes all 56 static sofa models in trusted catalogue', () => {
+test('Preserves all 59 baseline salon products untouched and includes all 32 deduplicated sofa models in trusted catalogue', () => {
   const allEntries = Array.from(TRUSTED_CATALOGUE_BY_ID.values());
   const baselineEntries = allEntries.filter((entry) => entry.categoryId !== 'sofas');
   const sofaEntries = allEntries.filter((entry) => entry.categoryId === 'sofas');
 
   assert.equal(baselineEntries.length, 59);
-  assert.equal(sofaEntries.length, 56);
-  assert.equal(TRUSTED_CATALOGUE_BY_ID.size, 115);
+  assert.equal(sofaEntries.length, 32);
+  assert.equal(TRUSTED_CATALOGUE_BY_ID.size, 91);
 
   assert.ok(TRUSTED_CATALOGUE_BY_ID.has('pedicure-manicure-pf-001'));
   assert.ok(TRUSTED_CATALOGUE_BY_ID.has('barber-chairs-pf-001'));
   assert.ok(TRUSTED_CATALOGUE_BY_ID.has('hairwash-stations-pf-001'));
   assert.ok(TRUSTED_CATALOGUE_BY_ID.has('facial-beds-pf-001'));
   assert.ok(TRUSTED_CATALOGUE_BY_ID.has('sofas-pf-001'));
-  assert.ok(TRUSTED_CATALOGUE_BY_ID.has('sofas-pf-056'));
+  assert.ok(TRUSTED_CATALOGUE_BY_ID.has('sofas-pf-032'));
 
   for (const sofa of sofaEntries) {
     assert.equal(sofa.indicativeBaseRateInr, null);

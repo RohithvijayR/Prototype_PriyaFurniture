@@ -18,14 +18,14 @@ export function LoginPage() {
   const navigate = useNavigate();
 
   const routeState = location.state as { from?: string; notice?: string } | null;
-  const redirectTarget =
+  const explicitRedirectTarget =
     typeof routeState?.from === 'string' &&
     routeState.from.startsWith('/') &&
     !routeState.from.startsWith('//') &&
     routeState.from !== '/login' &&
     routeState.from !== '/register'
       ? routeState.from
-      : '/account';
+      : null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -70,7 +70,9 @@ export function LoginPage() {
 
     try {
       await signInWithEmail(email, password);
-      navigate(redirectTarget, { replace: true });
+      if (explicitRedirectTarget) {
+        navigate(explicitRedirectTarget, { replace: true });
+      }
     } catch (error) {
       setFormError(
         error instanceof AuthServiceError
@@ -92,7 +94,9 @@ export function LoginPage() {
 
     try {
       await signInWithGoogle();
-      navigate(redirectTarget, { replace: true });
+      if (explicitRedirectTarget) {
+        navigate(explicitRedirectTarget, { replace: true });
+      }
     } catch (error) {
       setFormError(
         error instanceof AuthServiceError

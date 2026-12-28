@@ -12,6 +12,7 @@ import type {
   InventoryCategory,
   InventoryMovementEntry,
   InvoicePaymentEntry,
+  InvoiceSource,
   InvoiceStatus,
   InvoiceType,
   JobCardStage,
@@ -640,15 +641,20 @@ function mapInvoiceDoc(id: string, data: Record<string, unknown>): AdminInvoiceR
   const amountPaidInr = Math.max(0, Number(data.amountPaidInr) || 0);
   const balanceDueInr = Math.max(0, grandTotalInr - amountPaidInr);
 
+  const orderIdValue = cleanStr(data.orderId, 128);
+  const source: InvoiceSource =
+    data.source === 'direct_offline' || !orderIdValue ? 'direct_offline' : 'order';
+
   return {
     id,
     invoiceNumber: cleanStr(data.invoiceNumber, 40) || id,
     type: data.type === 'proforma' ? 'proforma' : 'tax_invoice',
+    source,
     status: (['issued', 'partially_paid', 'paid', 'cancelled'].includes(String(data.status))
       ? String(data.status)
       : 'issued') as InvoiceStatus,
-    orderId: cleanStr(data.orderId, 128),
-    orderNumber: cleanStr(data.orderNumber, 40),
+    orderId: orderIdValue,
+    orderNumber: cleanStr(data.orderNumber, 40) || (source === 'direct_offline' ? 'Direct / Offline' : ''),
     customerName: cleanStr(data.customerName, 160),
     organizationName: cleanStr(data.organizationName, 160),
     customerEmail: cleanStr(data.customerEmail, 254),
@@ -697,6 +703,11 @@ export async function listAdminInvoicesService(
   };
 }
 
+function cleanIsoDate(value: unknown, fallback: string): string {
+  const raw = cleanStr(value, 32);
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : fallback;
+}
+
 export async function createAdminInvoiceService(
   authContext: CallableAuthContext | null | undefined,
   rawInput: unknown
@@ -706,18 +717,297 @@ export async function createAdminInvoiceService(
     ? rawInput
     : {}) as Partial<CreateAdminInvoiceInput>;
 
-  const orderId = cleanStr(input.orderId, 128);
-  if (!orderId) {
-    throw new StaffAccessError('INVALID_ARGUMENT', 'Select a confirmed order to generate an invoice.');
-  }
   const type: InvoiceType = VALID_INVOICE_TYPES.has(input.type as InvoiceType)
     ? (input.type as InvoiceType)
     : 'tax_invoice';
 
+  const orderId = cleanStr(input.orderId, 128);
+  const sourceProformaInvoiceId = cleanStr(input.sourceProformaInvoiceId, 128);
+  const isDirectMode = input.mode === 'direct' || (!orderId && !sourceProformaInvoiceId);
+
   const db = getAdminFirestore();
-  const orderRef = db.collection(OPS_COLLECTIONS.ORDERS).doc(orderId);
   const docRef = db.collection(OPS_COLLECTIONS.INVOICES).doc();
   const invoiceNumber = generateSequentialCode(type === 'proforma' ? 'PF-PI' : 'PF-INV');
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const defaultDue = new Date();
+  defaultDue.setDate(defaultDue.getDate() + 15);
+  const fallbackDueIso = defaultDue.toISOString().slice(0, 10);
+
+  // Case 1: Upgrade an existing Direct / Offline Proforma Invoice to a final GST Tax Invoice
+  if (!orderId && sourceProformaInvoiceId) {
+    if (type !== 'tax_invoice') {
+      throw new StaffAccessError(
+        'INVALID_ARGUMENT',
+        'A Proforma Invoice can only be upgraded to a final GST Tax Invoice.'
+      );
+    }
+
+    const proformaRef = db.collection(OPS_COLLECTIONS.INVOICES).doc(sourceProformaInvoiceId);
+
+    await db.runTransaction(async (tx) => {
+      const proformaSnap = await tx.get(proformaRef);
+      if (!proformaSnap.exists) {
+        throw new StaffAccessError('NOT_FOUND', 'Source Proforma Invoice could not be found.');
+      }
+      const sourceData = (proformaSnap.data() ?? {}) as Record<string, unknown>;
+      if (sourceData.type !== 'proforma') {
+        throw new StaffAccessError(
+          'FAILED_PRECONDITION',
+          'Only a Proforma Invoice can be upgraded to a final GST Tax Invoice.'
+        );
+      }
+      if (sourceData.status === 'cancelled') {
+        throw new StaffAccessError(
+          'FAILED_PRECONDITION',
+          'Cannot upgrade a cancelled Proforma Invoice.'
+        );
+      }
+      if (sourceData.supersededByInvoiceId) {
+        const existingNum =
+          cleanStr(sourceData.supersededByInvoiceNumber, 40) ||
+          cleanStr(sourceData.supersededByInvoiceId, 40);
+        throw new StaffAccessError(
+          'ALREADY_EXISTS',
+          `This Proforma Invoice was already upgraded to GST Tax Invoice ${existingNum}.`
+        );
+      }
+
+      const grandTotalInr = Math.max(0, Number(sourceData.grandTotalInr) || 0);
+      const amountPaidInr = Math.min(
+        grandTotalInr,
+        Math.max(0, Number(sourceData.amountPaidInr) || 0)
+      );
+      const balanceDueInr = Math.max(0, Math.round((grandTotalInr - amountPaidInr) * 100) / 100);
+      const status: InvoiceStatus =
+        balanceDueInr === 0 && grandTotalInr > 0
+          ? 'paid'
+          : amountPaidInr > 0
+            ? 'partially_paid'
+            : 'issued';
+
+      const issueDateIso = cleanIsoDate(input.issueDateIso, todayIso);
+      const dueDateIso = cleanIsoDate(
+        input.dueDateIso || sourceData.dueDateIso,
+        fallbackDueIso
+      );
+      const carriedPayments = Array.isArray(sourceData.payments)
+        ? (sourceData.payments as InvoicePaymentEntry[])
+        : [];
+
+      tx.set(docRef, {
+        invoiceNumber,
+        type: 'tax_invoice',
+        source: 'direct_offline',
+        status,
+        orderId: '',
+        orderNumber: 'Direct / Offline',
+        customerName: cleanStr(sourceData.customerName, 160),
+        organizationName: cleanStr(sourceData.organizationName, 160),
+        customerEmail: cleanStr(sourceData.customerEmail, 254),
+        customerPhone: cleanStr(sourceData.customerPhone, 32),
+        customerGstin:
+          cleanStr(input.customerGstin, 32).toUpperCase() ||
+          cleanStr(sourceData.customerGstin, 32).toUpperCase(),
+        billingAddress:
+          cleanStr(input.billingAddress, 400) || cleanStr(sourceData.billingAddress, 400),
+        items: Array.isArray(sourceData.items) ? sourceData.items : [],
+        subtotalInr: Math.max(0, Number(sourceData.subtotalInr) || 0),
+        discountAmountInr: Math.max(0, Number(sourceData.discountAmountInr) || 0),
+        freightAndPackingInr: Math.max(0, Number(sourceData.freightAndPackingInr) || 0),
+        taxableAmountInr: Math.max(0, Number(sourceData.taxableAmountInr) || 0),
+        gstPercent: Math.max(0, Number(sourceData.gstPercent) || 0),
+        gstAmountInr: Math.max(0, Number(sourceData.gstAmountInr) || 0),
+        grandTotalInr,
+        amountPaidInr,
+        balanceDueInr,
+        issueDateIso,
+        dueDateIso,
+        notes: cleanStr(input.notes, 1000) || cleanStr(sourceData.notes, 1000),
+        payments: carriedPayments,
+        proformaInvoiceId: proformaSnap.id,
+        supersededByInvoiceId: null,
+        supersededByInvoiceNumber: null,
+        createdByUid: actor.uid,
+        createdByEmail: actor.email || actor.uid,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      tx.update(proformaRef, {
+        supersededByInvoiceId: docRef.id,
+        supersededByInvoiceNumber: invoiceNumber,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    const fresh = await docRef.get();
+    return { invoice: mapInvoiceDoc(fresh.id, (fresh.data() ?? {}) as Record<string, unknown>) };
+  }
+
+  // Case 2: Direct / Offline Custom Invoice (no order required)
+  if (isDirectMode) {
+    const customerName = cleanStr(input.customerName, 160);
+    if (customerName.length < 2) {
+      throw new StaffAccessError(
+        'INVALID_ARGUMENT',
+        'Customer name is required to generate a direct/offline invoice.'
+      );
+    }
+
+    const rawItems = Array.isArray(input.items) ? input.items : [];
+    if (rawItems.length === 0 || rawItems.length > 30) {
+      throw new StaffAccessError(
+        'INVALID_ARGUMENT',
+        'Add between 1 and 30 line items to generate an invoice.'
+      );
+    }
+
+    const items: QuotationVersionLineItem[] = rawItems.map((rawItem, idx) => {
+      const obj = (rawItem && typeof rawItem === 'object'
+        ? rawItem
+        : {}) as Record<string, unknown>;
+      const productName = cleanStr(obj.productName, 200);
+      if (!productName) {
+        throw new StaffAccessError(
+          'INVALID_ARGUMENT',
+          `Item #${idx + 1} must include a product or service name.`
+        );
+      }
+      const quantity = Math.floor(cleanNum(obj.quantity, 1, 10000));
+      const unitPriceInr = cleanNum(obj.unitPriceInr, 0, 100_000_000);
+      const lineTotalInr = Math.round(quantity * unitPriceInr * 100) / 100;
+      const productCode = cleanStr(obj.productCode, 40) || `CUSTOM-${idx + 1}`;
+      const productId = cleanStr(obj.productId, 128) || `custom-${idx + 1}`;
+      const categoryName = cleanStr(obj.categoryName, 120) || 'Direct / Custom Sale';
+      const customizationDetails = cleanStr(obj.customizationDetails, 500);
+
+      return {
+        productId,
+        productCode,
+        productName,
+        categoryName,
+        quantity,
+        unitPriceInr,
+        lineTotalInr,
+        indicativeReferenceRateInr: null,
+        customizationDetails,
+      };
+    });
+
+    const discountPercent =
+      input.discountPercent !== undefined && input.discountPercent !== null
+        ? cleanNum(input.discountPercent, 0, 100)
+        : 0;
+    const freightAndPackingInr =
+      input.freightAndPackingInr !== undefined && input.freightAndPackingInr !== null
+        ? cleanNum(input.freightAndPackingInr, 0, 10_000_000)
+        : 0;
+    const gstPercent =
+      input.gstPercent !== undefined && input.gstPercent !== null
+        ? cleanNum(input.gstPercent, 0, 28)
+        : 18;
+
+    const subtotalInr = Math.round(items.reduce((sum, item) => sum + item.lineTotalInr, 0) * 100) / 100;
+    const discountAmountInr = Math.round(((subtotalInr * discountPercent) / 100) * 100) / 100;
+    const taxableAmountInr = Math.max(
+      0,
+      Math.round((subtotalInr - discountAmountInr + freightAndPackingInr) * 100) / 100
+    );
+    const gstAmountInr = Math.round(((taxableAmountInr * gstPercent) / 100) * 100) / 100;
+    const grandTotalInr = Math.round((taxableAmountInr + gstAmountInr) * 100) / 100;
+
+    if (grandTotalInr <= 0) {
+      throw new StaffAccessError(
+        'INVALID_ARGUMENT',
+        'Invoice total must be greater than ₹0. Enter unit rates for at least one line item.'
+      );
+    }
+
+    const issueDateIso = cleanIsoDate(input.issueDateIso, todayIso);
+    const dueDateIso = cleanIsoDate(input.dueDateIso, fallbackDueIso);
+
+    let amountPaidInr = 0;
+    const initialPayments: InvoicePaymentEntry[] = [];
+    if (input.initialPayment && Number(input.initialPayment.amountInr) > 0) {
+      const paid = cleanNum(input.initialPayment.amountInr, 1, 100_000_000);
+      if (paid > grandTotalInr) {
+        throw new StaffAccessError(
+          'INVALID_ARGUMENT',
+          `Initial payment (₹${paid}) cannot exceed the invoice grand total (₹${grandTotalInr}).`
+        );
+      }
+      const mode = (VALID_PAYMENT_MODES.has(input.initialPayment.mode)
+        ? input.initialPayment.mode
+        : 'cash') as InvoicePaymentEntry['mode'];
+      amountPaidInr = paid;
+      initialPayments.push({
+        id: `pay-init-${Date.now()}`,
+        amountInr: paid,
+        mode,
+        reference: cleanStr(input.initialPayment.reference, 80),
+        paidAtIso: cleanIsoDate(input.initialPayment.paidAtIso, issueDateIso),
+        recordedByEmail: actor.email || actor.uid,
+        note:
+          cleanStr(input.initialPayment.note, 300) ||
+          (paid >= grandTotalInr ? 'Full payment received at billing' : 'Advance received at billing'),
+      });
+    }
+
+    const balanceDueInr = Math.max(0, Math.round((grandTotalInr - amountPaidInr) * 100) / 100);
+    const status: InvoiceStatus =
+      balanceDueInr === 0 && grandTotalInr > 0
+        ? 'paid'
+        : amountPaidInr > 0
+          ? 'partially_paid'
+          : 'issued';
+
+    await docRef.set({
+      invoiceNumber,
+      type,
+      source: 'direct_offline',
+      status,
+      orderId: '',
+      orderNumber: 'Direct / Offline',
+      customerName,
+      organizationName: cleanStr(input.organizationName, 160),
+      customerEmail: cleanStr(input.customerEmail, 254),
+      customerPhone: cleanStr(input.customerPhone, 32),
+      customerGstin: cleanStr(input.customerGstin, 32).toUpperCase(),
+      billingAddress: cleanStr(input.billingAddress, 400),
+      items,
+      subtotalInr,
+      discountAmountInr,
+      freightAndPackingInr,
+      taxableAmountInr,
+      gstPercent,
+      gstAmountInr,
+      grandTotalInr,
+      amountPaidInr,
+      balanceDueInr,
+      issueDateIso,
+      dueDateIso,
+      notes: cleanStr(input.notes, 1000),
+      payments: initialPayments,
+      proformaInvoiceId: null,
+      supersededByInvoiceId: null,
+      supersededByInvoiceNumber: null,
+      createdByUid: actor.uid,
+      createdByEmail: actor.email || actor.uid,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    const fresh = await docRef.get();
+    return { invoice: mapInvoiceDoc(fresh.id, (fresh.data() ?? {}) as Record<string, unknown>) };
+  }
+
+  // Case 3: Standard Order-linked Invoice
+  if (!orderId) {
+    throw new StaffAccessError('INVALID_ARGUMENT', 'Select a confirmed order to generate an invoice.');
+  }
+
+  const orderRef = db.collection(OPS_COLLECTIONS.ORDERS).doc(orderId);
 
   await db.runTransaction(async (tx) => {
     const orderSnap = await tx.get(orderRef);
@@ -789,10 +1079,8 @@ export async function createAdminInvoiceService(
           ? 'partially_paid'
           : 'issued';
 
-    const issueDateIso = new Date().toISOString().slice(0, 10);
-    const defaultDue = new Date();
-    defaultDue.setDate(defaultDue.getDate() + 15);
-    const dueDateIso = cleanStr(input.dueDateIso, 32) || defaultDue.toISOString().slice(0, 10);
+    const issueDateIso = cleanIsoDate(input.issueDateIso, todayIso);
+    const dueDateIso = cleanIsoDate(input.dueDateIso, fallbackDueIso);
 
     const proformaPayments =
       activeProforma && Array.isArray(activeProforma.data().payments)
@@ -819,6 +1107,7 @@ export async function createAdminInvoiceService(
     tx.set(docRef, {
       invoiceNumber,
       type,
+      source: 'order',
       status,
       orderId: orderSnap.id,
       orderNumber: cleanStr(order.orderNumber, 40),

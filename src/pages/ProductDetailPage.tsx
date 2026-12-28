@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useState, useEffect, lazy, Suspense } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
+  Box,
   ChevronLeft,
   ChevronRight,
   FileText,
+  Image as ImageIcon,
   Minus,
   Plus,
 } from 'lucide-react';
@@ -14,10 +16,19 @@ import { formatIndicativeRate } from '../data/catalogue';
 import { useCatalogue } from '../contexts/CatalogueContext';
 import { SafeImage } from '../components/SafeImage';
 import { ProductCard } from '../components/ProductCard';
+import { ColorSwatchButton } from '../components/ColorSwatchButton';
 import { EDITORIAL_EASE, Reveal } from '../components/MotionPrimitives';
+
+const SofaPf001Viewer3D = lazy(() =>
+  import('../components/SofaPf001Viewer3D').then((m) => ({ default: m.SofaPf001Viewer3D }))
+);
+
+const PF001_3D_PRODUCT_ID = 'sofas-pf-001';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
+  const initialColorId = searchParams.get('color');
   const { getProductBySlug, getRelatedProducts } = useCatalogue();
   const product = slug ? getProductBySlug(slug) : undefined;
   const prefersReducedMotion = useReducedMotion();
@@ -25,14 +36,30 @@ export function ProductDetailPage() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [colorPreference, setColorPreference] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const [viewMode, setViewMode] = useState<'photos' | '3d'>('photos');
 
   useEffect(() => {
     if (product) {
-      setActiveImageIndex(0);
-      setColorPreference('');
+      const variants =
+        product.colorVariants && product.colorVariants.length > 1
+          ? product.colorVariants
+          : undefined;
+      const matchedVariant =
+        variants && initialColorId
+          ? variants.find((variant) => variant.id === initialColorId)
+          : variants?.[0];
+
+      if (matchedVariant) {
+        setActiveImageIndex(matchedVariant.imageIndex);
+        setColorPreference(matchedVariant.name);
+      } else {
+        setActiveImageIndex(0);
+        setColorPreference('');
+      }
       setQuantity(1);
+      setViewMode('photos');
     }
-  }, [product]);
+  }, [product, initialColorId]);
 
   if (!product) {
     return (
@@ -67,13 +94,28 @@ export function ProductDetailPage() {
 
   const relatedProducts = getRelatedProducts(product, 3);
   const activeImage = product.images[activeImageIndex] ?? product.images[0];
+  const colorVariants =
+    product.colorVariants && product.colorVariants.length > 1 ? product.colorVariants : undefined;
+  const activeColorVariant = colorVariants?.find(
+    (variant) => variant.imageIndex === activeImageIndex
+  );
+
+  const selectImageAt = (index: number) => {
+    setActiveImageIndex(index);
+    const matchingVariant = colorVariants?.find((variant) => variant.imageIndex === index);
+    if (matchingVariant) {
+      setColorPreference(matchingVariant.name);
+    }
+  };
 
   const handlePrevImage = () => {
-    setActiveImageIndex((prev) => (prev === 0 ? product.images.length - 1 : prev - 1));
+    const nextIdx = activeImageIndex === 0 ? product.images.length - 1 : activeImageIndex - 1;
+    selectImageAt(nextIdx);
   };
 
   const handleNextImage = () => {
-    setActiveImageIndex((prev) => (prev === product.images.length - 1 ? 0 : prev + 1));
+    const nextIdx = activeImageIndex === product.images.length - 1 ? 0 : activeImageIndex + 1;
+    selectImageAt(nextIdx);
   };
 
   const adjustQuantity = (delta: number) => {
@@ -126,54 +168,134 @@ export function ProductDetailPage() {
       <section className="py-12 lg:py-16">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            {/* Left: Real Product Image Gallery */}
+            {/* Left: Real Product Image Gallery (+ Interactive 3D Model strictly for PF 001) */}
             <div className="lg:col-span-7 space-y-4">
-              <div className="relative aspect-[4/3] rounded-2xl bg-white border border-[#D9CBB8]/75 overflow-hidden p-6 sm:p-10 shadow-[0_14px_36px_-22px_rgba(32,39,53,0.12)]">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`${product.slug}-${activeImageIndex}`}
-                    initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.99 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
-                    transition={{ duration: 0.32, ease: EDITORIAL_EASE }}
-                    className="w-full h-full"
-                  >
-                    <SafeImage
-                      src={activeImage?.url ?? ''}
-                      alt={activeImage?.alt ?? product.name}
-                      fallbackTitle={product.name}
-                      loading="eager"
-                      containerClassName="bg-white"
-                      className="w-full h-full object-contain"
-                    />
-                  </motion.div>
-                </AnimatePresence>
+              {(() => {
+                const supports3dModel = product.id === PF001_3D_PRODUCT_ID;
+                const is3dActive = supports3dModel && viewMode === '3d';
+                const active3dHex = activeColorVariant?.swatchHex ?? '#B5652E';
+                const active3dName = activeColorVariant?.name ?? 'Cognac Tan';
 
-                {/* Gallery navigation arrows (shown when multiple photos exist) */}
-                {product.images.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handlePrevImage}
-                      aria-label="Previous product photograph"
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full liquid-glass-light text-[#202735] hover:scale-105 flex items-center justify-center transition-transform cursor-pointer"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleNextImage}
-                      aria-label="Next product photograph"
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full liquid-glass-light text-[#202735] hover:scale-105 flex items-center justify-center transition-transform cursor-pointer"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                  </>
-                )}
-              </div>
+                return (
+                  <div
+                    className={`relative aspect-[4/3] rounded-2xl bg-white border border-[#D9CBB8]/75 overflow-hidden shadow-[0_14px_36px_-22px_rgba(32,39,53,0.12)] ${
+                      is3dActive ? 'p-0' : 'p-6 sm:p-10'
+                    }`}
+                  >
+                    {/* 2D Photos / 3D Model toggle (strictly only for PF 001 in Sofas) */}
+                    {supports3dModel && (
+                      <div
+                        role="tablist"
+                        aria-label="Product preview mode"
+                        className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#D9CBB8]/90 shadow-sm"
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={!is3dActive}
+                          onClick={() => setViewMode('photos')}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                            !is3dActive
+                              ? 'bg-[#202735] text-white'
+                              : 'text-[#586070] hover:text-[#202735]'
+                          }`}
+                        >
+                          <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Photos</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={is3dActive}
+                          onClick={() => setViewMode('3d')}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                            is3dActive
+                              ? 'bg-[#9B4D17] text-white'
+                              : 'text-[#586070] hover:text-[#202735]'
+                          }`}
+                        >
+                          <Box className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>3D View</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {is3dActive ? (
+                      <Suspense
+                        fallback={
+                          <div className="w-full h-full flex flex-col items-center justify-center bg-white text-center px-6">
+                            <Box className="w-7 h-7 text-[#9B4D17] mb-2" aria-hidden="true" />
+                            <p className="text-sm font-medium text-[#202735]">
+                              Loading 3D Chesterfield Model…
+                            </p>
+                          </div>
+                        }
+                      >
+                        <SofaPf001Viewer3D
+                          variantId={activeColorVariant?.id}
+                          imageUrl={activeImage?.url}
+                          colorName={active3dName}
+                          colorHex={active3dHex}
+                        />
+                      </Suspense>
+                    ) : (
+                      <>
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={`${product.slug}-${activeImageIndex}`}
+                            initial={
+                              prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.99 }
+                            }
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
+                            transition={{ duration: 0.32, ease: EDITORIAL_EASE }}
+                            className="w-full h-full"
+                          >
+                            <SafeImage
+                              src={activeImage?.url ?? ''}
+                              alt={activeImage?.alt ?? product.name}
+                              fallbackTitle={product.name}
+                              loading="eager"
+                              containerClassName="bg-white"
+                              className="w-full h-full object-contain"
+                            />
+                          </motion.div>
+                        </AnimatePresence>
+
+                        {/* Gallery navigation arrows (shown when multiple photos exist) */}
+                        {product.images.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={handlePrevImage}
+                              aria-label="Previous product photograph"
+                              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full liquid-glass-light text-[#202735] hover:scale-105 flex items-center justify-center transition-transform cursor-pointer"
+                            >
+                              <ChevronLeft className="w-5 h-5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleNextImage}
+                              aria-label="Next product photograph"
+                              className="absolute right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full liquid-glass-light text-[#202735] hover:scale-105 flex items-center justify-center transition-transform cursor-pointer"
+                            >
+                              <ChevronRight className="w-5 h-5" />
+                            </button>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-                {activeImage?.caption ? (
+                {product.id === PF001_3D_PRODUCT_ID && viewMode === '3d' ? (
+                  <p className="text-xs sm:text-sm text-[#586070]">
+                    Interactive 3D preview of PF 001 — drag to rotate 360°, scroll to zoom, or pick
+                    a colour swatch to preview live upholstery &amp; stud finishes.
+                  </p>
+                ) : activeImage?.caption ? (
                   <p className="text-xs sm:text-sm text-[#586070]">{activeImage.caption}</p>
                 ) : (
                   <span />
@@ -195,29 +317,51 @@ export function ProductDetailPage() {
               </div>
 
               {product.images.length > 1 && (
-                <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-1">
-                  {product.images.map((img, idx) => (
-                    <button
-                      key={`${img.url}-${idx}`}
-                      type="button"
-                      onClick={() => setActiveImageIndex(idx)}
-                      aria-label={`View image ${idx + 1}: ${img.alt}`}
-                      aria-pressed={idx === activeImageIndex}
-                      className={`aspect-[4/3] rounded-xl overflow-hidden bg-white p-2 border transition-all duration-200 cursor-pointer ${
-                        idx === activeImageIndex
-                          ? 'border-[#9B4D17] ring-2 ring-[#9B4D17]/30'
-                          : 'border-[#D9CBB8]/70 opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <SafeImage
-                        src={img.url}
-                        alt={img.alt}
-                        fallbackTitle={product.name}
-                        containerClassName="bg-white"
-                        className="w-full h-full object-contain"
-                      />
-                    </button>
-                  ))}
+                <div
+                  className={`grid gap-3 pt-1 ${
+                    product.images.length > 4
+                      ? 'grid-cols-3 sm:grid-cols-5'
+                      : 'grid-cols-3 sm:grid-cols-4'
+                  }`}
+                >
+                  {product.images.map((img, idx) => {
+                    const variantForThumb = colorVariants?.find(
+                      (variant) => variant.imageIndex === idx
+                    );
+                    return (
+                      <button
+                        key={`${img.url}-${idx}`}
+                        type="button"
+                        onClick={() => selectImageAt(idx)}
+                        aria-label={
+                          variantForThumb
+                            ? `View colour option ${variantForThumb.name}`
+                            : `View image ${idx + 1}: ${img.alt}`
+                        }
+                        aria-pressed={idx === activeImageIndex}
+                        className={`group/thumb flex flex-col rounded-xl overflow-hidden bg-white border transition-all duration-200 cursor-pointer ${
+                          idx === activeImageIndex
+                            ? 'border-[#9B4D17] ring-2 ring-[#9B4D17]/30'
+                            : 'border-[#D9CBB8]/70 opacity-80 hover:opacity-100'
+                        }`}
+                      >
+                        <div className="aspect-[4/3] w-full p-1.5 bg-white">
+                          <SafeImage
+                            src={img.url}
+                            alt={img.alt}
+                            fallbackTitle={product.name}
+                            containerClassName="bg-white"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        {variantForThumb && (
+                          <span className="w-full px-1.5 py-1 text-[11px] leading-tight text-center text-[#202735] border-t border-[#EAE1D3]/80 truncate">
+                            {variantForThumb.name}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -248,6 +392,42 @@ export function ProductDetailPage() {
               </div>
 
               <div className="border-t border-[#EAE1D3] pt-6 space-y-6">
+                {/* Interactive Colour Variant Picker (when multiple real colour photos exist) */}
+                {colorVariants && (
+                  <div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
+                      <span className="text-xs font-medium text-[#202735]">
+                        Choose Colour Option
+                      </span>
+                      <span className="text-xs font-medium text-[#9B4D17]">
+                        {activeColorVariant?.name ?? colorVariants[0].name}
+                      </span>
+                    </div>
+                    <div
+                      className="flex flex-wrap items-center gap-2.5 mb-2"
+                      role="group"
+                      aria-label={`Available colour options for ${product.name}`}
+                    >
+                      {colorVariants.map((variant) => (
+                        <ColorSwatchButton
+                          key={variant.id}
+                          variant={variant}
+                          selected={variant.imageIndex === activeImageIndex}
+                          onSelect={() => {
+                            setActiveImageIndex(variant.imageIndex);
+                            setColorPreference(variant.name);
+                          }}
+                          size="md"
+                        />
+                      ))}
+                    </div>
+                    <p className="text-xs text-[#586070]">
+                      Select any swatch to preview the actual sofa photograph and pre-fill your
+                      quotation preference.
+                    </p>
+                  </div>
+                )}
+
                 {/* Color / Finish Customisation Note */}
                 {product.customisationOptions && product.customisationOptions.length > 0 && (
                   <div>
@@ -255,7 +435,9 @@ export function ProductDetailPage() {
                       htmlFor="detail-color-pref"
                       className="block text-xs font-medium text-[#202735] mb-1.5"
                     >
-                      Preferred Upholstery Color / Finish (Optional)
+                      {colorVariants
+                        ? 'Selected / Custom Upholstery Colour (Editable)'
+                        : 'Preferred Upholstery Color / Finish (Optional)'}
                     </label>
                     <p className="text-xs text-[#586070] mb-2.5">
                       {product.customisationOptions[0]}

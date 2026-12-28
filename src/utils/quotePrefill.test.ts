@@ -44,7 +44,7 @@ function test(name: string, fn: () => void) {
   console.log(`PASS: ${name}`);
 }
 
-test('Catalogue dataset integrity (115 static products: 59 baseline salon + 56 sofas across 5 categories)', () => {
+test('Catalogue dataset integrity (91 static products: 59 baseline salon + 32 deduplicated sofas across 5 categories)', () => {
   assert.equal(
     PEDICURE_MANICURE_PRODUCTS.length +
       BARBER_CHAIR_PRODUCTS.length +
@@ -52,8 +52,8 @@ test('Catalogue dataset integrity (115 static products: 59 baseline salon + 56 s
       FACIAL_BED_PRODUCTS.length,
     59
   );
-  assert.equal(SOFA_PRODUCTS.length, 56);
-  assert.equal(ALL_PRODUCTS.length, 115);
+  assert.equal(SOFA_PRODUCTS.length, 32);
+  assert.equal(ALL_PRODUCTS.length, 91);
   assert.equal(ALL_CATEGORIES.length, 5);
 });
 

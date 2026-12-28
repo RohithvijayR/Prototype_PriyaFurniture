@@ -1,8 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import { useAuthorization } from '../contexts/AuthorizationContext';
 import { CATALOGUE_CONTACT, CATEGORIES } from '../data/catalogue';
 
 export function Footer() {
+  const { isInternalErpUser } = useAuthorization();
+  const canOpenAdmin = isInternalErpUser();
+
   return (
     <footer className="bg-[#202735] text-[#F5F0E8] border-t border-white/10">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-22">
@@ -57,6 +61,16 @@ export function Footer() {
                   Request a Quote
                 </Link>
               </li>
+              {canOpenAdmin && (
+                <li>
+                  <Link
+                    to="/admin"
+                    className="font-medium text-amber-300 hover:text-white transition-colors"
+                  >
+                    Admin ERP Panel
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 

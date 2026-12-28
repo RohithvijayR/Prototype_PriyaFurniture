@@ -609,7 +609,7 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 001",
-    "productName": "Cognac Classic Chesterfield 3-Seater Sofa — PF 001",
+    "productName": "Classic Chesterfield 3-Seater Sofa — PF 001",
     "indicativeBaseRateInr": null,
     "imagePath": "/assets/catalogue/sofas/pf-001.jpg",
     "isActive": true
@@ -619,9 +619,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 002",
-    "productName": "Charcoal Velvet L-Shaped Sectional Lounger — PF 002",
+    "productName": "Curved-Back Crystal-Button 3-Seater Lounge Sofa — PF 002",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-002.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-045.jpg",
     "isActive": true
   },
   {
@@ -629,9 +629,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 003",
-    "productName": "Royal Blue Velvet Quilted 3-Seater Sofa with Ottomans — PF 003",
+    "productName": "Vertical Channel-Tufted Tuxedo 3-Seater Sofa — PF 003",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-003.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-005.jpg",
     "isActive": true
   },
   {
@@ -639,9 +639,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 004",
-    "productName": "Teal Woven Pull-Out 3-Seater Sofa-cum-Bed — PF 004",
+    "productName": "Modern Box-Arm Vertical Channel-Back 3-Seater Sofa — PF 004",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-004.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-013.jpg",
     "isActive": true
   },
   {
@@ -649,9 +649,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 005",
-    "productName": "Ivory Channel-Tufted Tuxedo 3-Seater Sofa — PF 005",
+    "productName": "Charcoal Velvet L-Shaped Sectional Lounger — PF 005",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-005.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-002.jpg",
     "isActive": true
   },
   {
@@ -659,9 +659,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 006",
-    "productName": "Espresso Modern Square-Arm 3+1 Sofa Set — PF 006",
+    "productName": "Teal Woven Pull-Out 3-Seater Sofa-cum-Bed — PF 006",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-006.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-004.jpg",
     "isActive": true
   },
   {
@@ -669,9 +669,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 007",
-    "productName": "Espresso Brown Classic Chesterfield 3-Seater Sofa — PF 007",
+    "productName": "Royal Blue Velvet Quilted 3-Seater Sofa with Ottomans — PF 007",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-007.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-003.jpg",
     "isActive": true
   },
   {
@@ -679,9 +679,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 008",
-    "productName": "Jet-Black Classic Chesterfield 3-Seater Sofa — PF 008",
+    "productName": "Espresso Modern Square-Arm 3+1 Sofa Set — PF 008",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-008.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-006.jpg",
     "isActive": true
   },
   {
@@ -689,9 +689,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 009",
-    "productName": "Aqua-Blue Classic Chesterfield 3-Seater Sofa — PF 009",
+    "productName": "Plush Pillow-Arm 3-Seater Lounge Sofa — PF 009",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-009.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-042.jpg",
     "isActive": true
   },
   {
@@ -699,9 +699,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 010",
-    "productName": "Teal Leatherette Classic Chesterfield 3-Seater Sofa — PF 010",
+    "productName": "Modern Square-Arm Crystal-Button 3-Seater Sofa — PF 010",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-010.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-030.jpg",
     "isActive": true
   },
   {
@@ -709,9 +709,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 011",
-    "productName": "Petrol-Blue Classic Chesterfield 3-Seater Sofa — PF 011",
+    "productName": "Minimalist Square-Arm Bench-Seat 3-Seater Sofa — PF 011",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-011.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-025.jpg",
     "isActive": true
   },
   {
@@ -719,9 +719,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 012",
-    "productName": "Wine-Burgundy Classic Chesterfield 3-Seater Sofa — PF 012",
+    "productName": "Asymmetrical Velvet Chaise Lounge Diwan — PF 012",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-012.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-038.jpg",
     "isActive": true
   },
   {
@@ -729,9 +729,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 013",
-    "productName": "Deep Teal Velvet Channel-Tufted 3-Seater Sofa — PF 013",
+    "productName": "Grey & Black Two-Tone Velvet Channel 3-Seater Sofa — PF 013",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-013.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-017.jpg",
     "isActive": true
   },
   {
@@ -739,9 +739,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 014",
-    "productName": "Dusty Rose Velvet Channel-Tufted 3-Seater Sofa — PF 014",
+    "productName": "Emerald Velvet Channel-Back 3-Seater Sofa with Contrast Piping — PF 014",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-014.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-018.jpg",
     "isActive": true
   },
   {
@@ -749,9 +749,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 015",
-    "productName": "Mocha Suede Channel-Tufted 3-Seater Sofa — PF 015",
+    "productName": "Pearl-Ivory Velvet Square-Arm 3-Seater Sofa on Gold Legs — PF 015",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-015.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-019.jpg",
     "isActive": true
   },
   {
@@ -759,9 +759,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 016",
-    "productName": "Ocean-Blue Leatherette Tuxedo Channel 3-Seater Sofa — PF 016",
+    "productName": "Heather Grey Woven Deep-Cushion 3-Seater Sofa — PF 016",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-016.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-020.jpg",
     "isActive": true
   },
   {
@@ -769,9 +769,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 017",
-    "productName": "Grey & Black Two-Tone Velvet Channel 3-Seater Sofa — PF 017",
+    "productName": "Solid-Wood X-Lattice Armrest 3-Seater Sofa — PF 017",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-017.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-021.jpg",
     "isActive": true
   },
   {
@@ -779,9 +779,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 018",
-    "productName": "Emerald Velvet Channel-Back 3-Seater Sofa with Contrast Piping — PF 018",
+    "productName": "Black Leatherette Quilted 3-Seater Sofa with Walnut Wood Arms — PF 018",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-018.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-022.jpg",
     "isActive": true
   },
   {
@@ -789,9 +789,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 019",
-    "productName": "Pearl-Ivory Velvet Square-Arm 3-Seater Sofa on Gold Legs — PF 019",
+    "productName": "Forest Green Diamond-Tufted Sofa with Mahogany Wood Arms — PF 019",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-019.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-023.jpg",
     "isActive": true
   },
   {
@@ -799,9 +799,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 020",
-    "productName": "Heather Grey Woven Deep-Cushion 3-Seater Sofa — PF 020",
+    "productName": "Charcoal Velvet 3-Seater Sofa with Curved Wood Arms & Headrests — PF 020",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-020.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-024.jpg",
     "isActive": true
   },
   {
@@ -809,9 +809,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 021",
-    "productName": "Solid-Wood X-Lattice Armrest 3-Seater Sofa — PF 021",
+    "productName": "Terracotta Rust Box-Arm 3-Seater Fabric Sofa — PF 021",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-021.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-026.jpg",
     "isActive": true
   },
   {
@@ -819,9 +819,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 022",
-    "productName": "Black Leatherette Diamond-Tufted Sofa with Walnut Wood Arms — PF 022",
+    "productName": "Terracotta Suede Crystal-Button 3-Seater Box-Arm Sofa — PF 022",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-022.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-027.jpg",
     "isActive": true
   },
   {
@@ -829,9 +829,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 023",
-    "productName": "Forest Green Diamond-Tufted Sofa with Mahogany Wood Arms — PF 023",
+    "productName": "Red & White Contrast-Striped 3-Seater Lounge Sofa — PF 023",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-023.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-031.jpg",
     "isActive": true
   },
   {
@@ -839,9 +839,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 024",
-    "productName": "Charcoal Velvet 3-Seater Sofa with Curved Wood Arms & Headrests — PF 024",
+    "productName": "Chocolate Brown Plush 3+1+1 (5-Seater) Pillow-Arm Sofa Set — PF 024",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-024.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-032.jpg",
     "isActive": true
   },
   {
@@ -849,9 +849,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 025",
-    "productName": "Warm Beige Minimalist Square-Arm 3-Seater Sofa — PF 025",
+    "productName": "Turquoise & Black Leatherette 3+1+1 (5-Seater) Sofa Set — PF 025",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-025.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-033.jpg",
     "isActive": true
   },
   {
@@ -859,9 +859,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 026",
-    "productName": "Terracotta Rust Box-Arm 3-Seater Fabric Sofa — PF 026",
+    "productName": "Taupe Suede 3+1 Sofa Set with Black Vertical Accents — PF 026",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-026.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-034.jpg",
     "isActive": true
   },
   {
@@ -869,9 +869,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 027",
-    "productName": "Terracotta Suede Crystal-Button 3-Seater Box-Arm Sofa — PF 027",
+    "productName": "Ivory Bouclé Petal-Tufted Round Accent Chair & Ottoman — PF 027",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-027.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-035.jpg",
     "isActive": true
   },
   {
@@ -879,9 +879,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 028",
-    "productName": "Mustard Yellow Leatherette Minimalist 3-Seater Waiting Sofa — PF 028",
+    "productName": "Black Leatherette Plush High-Back Single Lounge Chair — PF 028",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-028.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-036.jpg",
     "isActive": true
   },
   {
@@ -889,9 +889,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 029",
-    "productName": "Burgundy Leatherette Vertical-Tufted Button-Back 3-Seater Sofa — PF 029",
+    "productName": "Teal Velvet Sculpted-Back Rounded Chaise Lounge Diwan — PF 029",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-029.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-037.jpg",
     "isActive": true
   },
   {
@@ -899,9 +899,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 030",
-    "productName": "Crimson Red Leatherette Grid-Tufted 3-Seater Sofa — PF 030",
+    "productName": "Warm Taupe Suede Plush High-Back 3-Seater Lounge Sofa — PF 030",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-030.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-040.jpg",
     "isActive": true
   },
   {
@@ -909,9 +909,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 031",
-    "productName": "Red & White Contrast-Striped 3-Seater Lounge Sofa — PF 031",
+    "productName": "Turquoise & Patterned-Grey Scroll-Arm 3-Seater Sofa — PF 031",
     "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-031.jpg",
+    "imagePath": "/assets/catalogue/sofas/pf-044.jpg",
     "isActive": true
   },
   {
@@ -919,249 +919,9 @@ export const TRUSTED_CATALOGUE: readonly TrustedCatalogueProduct[] = [
     "categoryId": "sofas",
     "categoryName": "Sofas",
     "productCode": "PF 032",
-    "productName": "Chocolate Brown Plush 3+1+1 (5-Seater) Pillow-Arm Sofa Set — PF 032",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-032.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-033",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 033",
-    "productName": "Turquoise & Black Leatherette 3+1+1 (5-Seater) Sofa Set — PF 033",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-033.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-034",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 034",
-    "productName": "Taupe Suede 3+1 Sofa Set with Black Vertical Accents — PF 034",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-034.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-035",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 035",
-    "productName": "Ivory Bouclé Petal-Tufted Round Accent Chair & Ottoman — PF 035",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-035.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-036",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 036",
-    "productName": "Black Leatherette Plush High-Back Single Lounge Chair — PF 036",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-036.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-037",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 037",
-    "productName": "Teal Velvet Sculpted-Back Chaise Lounge Diwan — PF 037",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-037.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-038",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 038",
-    "productName": "Smoked Grey Velvet Asymmetrical Chaise Lounge Diwan — PF 038",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-038.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-039",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 039",
-    "productName": "Emerald & Grey Two-Tone Velvet Chaise Lounge Diwan — PF 039",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-039.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-040",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 040",
-    "productName": "Warm Taupe Suede Plush High-Back 3-Seater Lounge Sofa — PF 040",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-040.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-041",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 041",
-    "productName": "Cinnamon-Brown Leatherette Plush Pillow-Back 3-Seater Sofa — PF 041",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-041.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-042",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 042",
-    "productName": "Wine-Maroon Leatherette Plush Roll-Arm 3-Seater Sofa — PF 042",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-042.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-043",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 043",
-    "productName": "Deep Burgundy Chenille Plush Pillow-Arm 3-Seater Sofa — PF 043",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-043.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-044",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 044",
-    "productName": "Turquoise & Patterned-Grey Scroll-Arm 3-Seater Sofa — PF 044",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-044.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-045",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 045",
-    "productName": "Royal Blue Leatherette Curved-Back 3-Seater Sofa — PF 045",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-045.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-046",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 046",
-    "productName": "Royal Blue & Black Two-Tone Fabric Curved-Back 3-Seater Sofa — PF 046",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-046.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-047",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 047",
-    "productName": "Royal Blue Fabric & Black Leatherette Curved-Back 3-Seater Sofa — PF 047",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-047.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-048",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 048",
-    "productName": "Royal Blue & Black Striped-Back 3-Seater Sofa — PF 048",
+    "productName": "Royal Blue & Black Striped-Back 3-Seater Sofa — PF 032",
     "indicativeBaseRateInr": null,
     "imagePath": "/assets/catalogue/sofas/pf-048.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-049",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 049",
-    "productName": "Peacock-Teal & Charcoal Two-Tone Curved-Back 3-Seater Sofa — PF 049",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-049.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-050",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 050",
-    "productName": "Navy Blue & Cream Two-Tone Curved-Back 3-Seater Sofa — PF 050",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-050.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-051",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 051",
-    "productName": "Chocolate Brown & Beige Two-Tone Curved-Back 3-Seater Sofa — PF 051",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-051.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-052",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 052",
-    "productName": "Royal Purple & Light-Grey Chenille Curved-Back 3-Seater Sofa — PF 052",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-052.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-053",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 053",
-    "productName": "Burnt-Orange & Black Two-Tone Curved-Back 3-Seater Sofa — PF 053",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-053.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-054",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 054",
-    "productName": "Dark Espresso Leatherette Curved-Back 3-Seater Sofa — PF 054",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-054.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-055",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 055",
-    "productName": "Crimson Maroon Leatherette Curved-Back 3-Seater Sofa — PF 055",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-055.jpg",
-    "isActive": true
-  },
-  {
-    "id": "sofas-pf-056",
-    "categoryId": "sofas",
-    "categoryName": "Sofas",
-    "productCode": "PF 056",
-    "productName": "Plum-Wine Leatherette Curved-Back 3-Seater Sofa — PF 056",
-    "indicativeBaseRateInr": null,
-    "imagePath": "/assets/catalogue/sofas/pf-056.jpg",
     "isActive": true
   }
 ];

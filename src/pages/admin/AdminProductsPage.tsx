@@ -477,9 +477,11 @@ export function AdminProductsPage() {
                         {product.isActive && (
                           <Link
                             to={`/product/${product.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="p-1.5 rounded-lg text-[#586070] dark:text-slate-400 hover:text-[#202735] dark:hover:text-slate-100 hover:bg-[#FAF8F4] dark:hover:bg-slate-800"
-                            aria-label={`View ${product.name} on storefront`}
-                            title="View on storefront"
+                            aria-label={`View ${product.name} on storefront (opens in new tab)`}
+                            title="View on storefront (new tab)"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </Link>

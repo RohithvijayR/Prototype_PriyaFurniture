@@ -17,6 +17,7 @@ import {
   buildWhatsAppQuotationUrl,
 } from './quotationDocument';
 import { buildInvoiceDocumentHtml } from './invoiceDocument';
+import { computeDirectInvoiceTotals } from './customInvoicePricing';
 
 let passed = 0;
 
@@ -228,6 +229,64 @@ test('Proforma Invoice HTML switches document title cleanly to PROFORMA INVOICE'
   assert.ok(html.includes('PROFORMA INVOICE'));
   assert.equal(html.includes('GST TAX INVOICE'), false);
   assert.ok(html.includes('PF-PI-2026-0009'));
+});
+
+test('Direct / Offline invoice HTML renders Direct / Offline Sale reference cleanly without orderId', () => {
+  const directInvoice: AdminInvoiceRecord = {
+    ...SAMPLE_INVOICE,
+    id: 'inv_direct_1',
+    invoiceNumber: 'PF-INV-2026-0099',
+    source: 'direct_offline',
+    orderId: '',
+    orderNumber: 'Direct / Offline',
+    customerPhone: '+91 98401 23456',
+    customerEmail: '',
+  };
+  const html = buildInvoiceDocumentHtml(directInvoice, SAMPLE_SETTINGS);
+  assert.ok(html.includes('Reference: Direct / Offline Sale'));
+  assert.equal(html.includes('Order Ref:'), false);
+  assert.ok(html.includes('+91 98401 23456'));
+  assert.equal(html.includes('+91 98401 23456 · </div>'), false);
+});
+
+test('computeDirectInvoiceTotals calculates discount, freight, GST, and balance due accurately', () => {
+  const totals = computeDirectInvoiceTotals({
+    items: [
+      { quantity: 2, unitPriceInr: 18500 },
+      { quantity: 1, unitPriceInr: 13000 },
+    ],
+    discountPercent: 10,
+    freightAndPackingInr: 2500,
+    gstPercent: 18,
+    initialPaymentAmountInr: 25000,
+  });
+
+  // Subtotal = 37000 + 13000 = 50000
+  // Discount (10%) = 5000
+  // Taxable = 50000 - 5000 + 2500 = 47500
+  // GST (18%) = 8550
+  // Grand Total = 56050
+  // Paid = 25000, Balance = 31050
+  assert.equal(totals.subtotalInr, 50000);
+  assert.equal(totals.discountAmountInr, 5000);
+  assert.equal(totals.freightAndPackingInr, 2500);
+  assert.equal(totals.taxableAmountInr, 47500);
+  assert.equal(totals.gstAmountInr, 8550);
+  assert.equal(totals.grandTotalInr, 56050);
+  assert.equal(totals.amountPaidInr, 25000);
+  assert.equal(totals.balanceDueInr, 31050);
+
+  // Full cash settlement clamps overpayment to grand total
+  const fullPaid = computeDirectInvoiceTotals({
+    items: [{ quantity: 1, unitPriceInr: 10000 }],
+    discountPercent: 0,
+    freightAndPackingInr: 0,
+    gstPercent: 0,
+    initialPaymentAmountInr: 15000,
+  });
+  assert.equal(fullPaid.grandTotalInr, 10000);
+  assert.equal(fullPaid.amountPaidInr, 10000);
+  assert.equal(fullPaid.balanceDueInr, 0);
 });
 
 console.log(`\nAll ${passed} ERP printable document tests passed.`);

@@ -18,8 +18,12 @@ export function AdminLayout() {
     }
   });
 
+  const isAdminProfileRoute = location.pathname.replace(/\/+$/, '') === '/admin/profile';
   const activeNavItem = resolveAdminNavItem(location.pathname);
-  const breadcrumbs = getAdminBreadcrumbs(activeNavItem);
+  const pageTitle = isAdminProfileRoute ? 'Account Profile' : activeNavItem.label;
+  const breadcrumbs = isAdminProfileRoute
+    ? [{ label: 'ERP Admin', to: '/admin' }, { label: 'Account Profile' }]
+    : getAdminBreadcrumbs(activeNavItem);
 
   const handleToggleCollapse = useCallback(() => {
     setSidebarCollapsed((prev) => !prev);
@@ -77,7 +81,7 @@ export function AdminLayout() {
         }`}
       >
         <AdminHeader
-          pageTitle={activeNavItem.label}
+          pageTitle={pageTitle}
           breadcrumbs={breadcrumbs}
           sidebarCollapsed={sidebarCollapsed}
           darkMode={darkMode}

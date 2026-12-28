@@ -67,6 +67,11 @@ export function mergePublicCatalogueProducts(
           }))
         : base.images;
 
+    const resolvedColorVariants =
+      ov.imagePaths.length > 0
+        ? base.colorVariants?.filter((variant) => variant.imageIndex < resolvedImages.length)
+        : base.colorVariants;
+
     merged.push({
       ...base,
       slug: ov.slug || base.slug,
@@ -78,6 +83,10 @@ export function mergePublicCatalogueProducts(
       features: ov.features.length > 0 ? ov.features : base.features,
       specifications: ov.specifications.length > 0 ? ov.specifications : base.specifications,
       images: resolvedImages,
+      colorVariants:
+        resolvedColorVariants && resolvedColorVariants.length > 1
+          ? resolvedColorVariants
+          : undefined,
       baseReferenceRate:
         ov.pricingMode === 'indicative_starting_from' && ov.indicativeBaseRateInr !== null
           ? ov.indicativeBaseRateInr

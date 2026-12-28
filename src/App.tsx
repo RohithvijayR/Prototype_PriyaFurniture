@@ -191,6 +191,7 @@ function AdminRoutes() {
         <Route path="users" element={renderProtectedAdminElement('users', <AdminStaffAccessPage />)} />
         <Route path="roles" element={renderProtectedAdminElement('roles', <AdminRolesPage />)} />
         <Route path="settings" element={renderProtectedAdminElement('settings', <AdminSettingsPage />)} />
+        <Route path="profile" element={<AccountProfilePage embeddedInAdmin />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>
